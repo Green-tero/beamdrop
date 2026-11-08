@@ -6,7 +6,6 @@ A no-nonsense local peer-to-peer file and text sharing tool running in your brow
 
 Built with WebRTC data channels for direct device-to-device transfers and a minimal Node.js WebSocket signaling server to help devices find each other on the same network.
 
-![BeamDrop Screenshot](https://raw.githubusercontent.com/Green-tero/beamdrop/main/client/public/preview.png)
 
 ---
 
