@@ -1,8 +1,12 @@
 node_modules/
 dist/
 build/
+release/
+.expo/
+web-build/
 .cache/
 *.log
+*.txt
 .env
 .env.local
 .DS_Store

@@ -2,11 +2,11 @@
 
 [English](README.md) · [فارسی](README.fa.md)
 
-A no-nonsense local peer-to-peer file and text sharing tool running in your browser. No accounts, no cloud uploads, no native apps to install.
+A no-nonsense local peer-to-peer file and text sharing tool running across desktop, web, and mobile. No accounts, no cloud uploads, no middleman storage.
 
-Built with WebRTC data channels for direct device-to-device transfers and a minimal Node.js WebSocket signaling server to help devices find each other on the same network.
+Built with WebRTC data channels for direct device-to-device transfers and a minimal Node.js WebSocket signaling server to help devices find each other on the same network—or across networks via a 6-character room code.
 
-![BeamDrop Screenshot](https://raw.githubusercontent.com/Green-tero/beamdrop/main/client/public/preview.png)
+![BeamDrop Screenshot](client/public/preview.png)
 
 ---
 
@@ -18,73 +18,64 @@ I switch between Linux, Windows, macOS, and an Android phone daily. AirDrop is g
 - Cloud drives (Google Drive, Dropbox) waste upstream internet bandwidth uploading files only to download them right back down to a device sitting two feet away.
 - Local Samba / SMB shares take configuration and often fail behind guest Wi-Fi isolation.
 
-BeamDrop was born out of that frustration. You open the web page on two devices on the same Wi-Fi, drop the file, and it streams straight across your local router at whatever throughput your Wi-Fi can handle.
+BeamDrop was born out of that frustration. Open it on two devices on the same Wi-Fi (or share a `?room=CODE` link), drop the file, and it streams straight across your router at whatever throughput your network can handle.
 
 ---
 
 ## Features
 
-- **Direct P2P transfers:** Files and clipboard snippets travel directly over encrypted WebRTC data channels (`RTCDataChannel`).
-- **Zero server storage:** The backend signaling server only acts as a matchmaker. It never touches, buffers, or inspects your payload.
-- **64KB chunking with backpressure control:** Large files (tested up to multi-gigabyte ISOs) are sliced into 64KB chunks and throttled against browser SCTP buffer limits (`bufferedAmountLowThreshold`) to prevent tab crashes.
-- **Auto-discovery by IP / Subnet:** Discovered devices on the same public or local subnet IP appear automatically without room codes or pairing rituals.
-- **Bilingual UI (English & فارسی):** Full right-to-left (RTL) layout support and instant language switcher saved to your local storage.
-- **Instant text & clipboard sharing:** Quick monospace modal for passing passwords, URLs, or command snippets between devices.
-- **Subtle audio chimes:** Native Web Audio API synthesized chimes when a transfer finishes or a message arrives (zero external audio files).
+- **Direct P2P transfers:** Files and clipboard snippets travel directly over DTLS-encrypted WebRTC data channels (`RTCDataChannel`).
+- **Streaming disk writes (no RAM OOM):** Incoming transfers stream directly to disk via the File System Access API (`showSaveFilePicker`) or Origin Private File System (OPFS) so multi-gigabyte files keep browser memory flat.
+- **64KB framed chunking with backpressure:** Files are sliced into 64KB binary frames (`transferId`, `chunkIndex`, `offset`, payload) and throttled against `bufferedAmountLowThreshold` (512KB ceiling).
+- **Orbital radar, Quick Beam dropzone & QR pairing:** Spatial device discovery, circular SVG transfer ring with tabular counters, session activity log, and scannable `?room=CODE` QR tickets to pair phones across networks or VPNs.
+- **Polite Peer glare handling & DTLS verification:** Resolves simultaneous WebRTC offer collisions cleanly and displays connection path (`Direct LAN` / `Relay`) plus a 4-character DTLS security fingerprint code.
+- **Windows desktop app (`desktop/`):** Electron shell with an embedded local signaling server, system tray minimize-to-background, and automatic LAN URL detection for instant phone QR pairing.
+- **Native mobile companion (`mobile/`):** Expo + React Native app using `react-native-webrtc` with full wire protocol parity and streaming disk I/O with the web and desktop clients.
+- **Bilingual UI (English & فارسی):** Automatic `dir="rtl"` / `dir="ltr"` switching and saved language preference.
+- **Subtle audio chimes:** Native Web Audio API synthesized chimes on completion and incoming messages (zero audio assets).
 
 ---
 
 ## How It Works Under the Hood
 
-### 1. Peer Discovery & Signaling (WebSockets)
-```
+### 1. Peer Discovery & Signaling (`/ws`)
+```text
 [ Device A ]                                     [ Device B ]
      │                                                │
-     ├─── Connect WebSocket ──► [ Signaling ] ◄───────┤
-     │    (extracts IP hash)    [  Server   ]         │
+     ├─── Connect /ws ────────► [ Signaling ] ◄───────┤
+     │    (IP hash or ?room=)   [  Server   ]         │
      │                                                │
-     ├─── WebRTC Offer ───────► Forwarded ───────────►│
+     ├─── WebRTC Offer ───────► Room-scoped ─────────►│
      │◄── WebRTC Answer ◄────── Forwarded ────────────┤
      │                                                │
-     ├─── ICE Candidates ─────► Forwarded ───────────►│
+     ├─── ICE Candidates ─────► Room-scoped ─────────►│
      │                                                │
      ▼                                                ▼
      ════════════ Direct Encrypted DataChannel ════════
-                    (Files / Text Messages)
+               (Binary 64KB Frames / JSON Control)
 ```
 
-1. Each client connects to `ws://` (or `wss://` in production).
-2. The server inspects the incoming request's remote IP (or `x-forwarded-for` header), hashes it, and assigns peers to that IP's room. (Localhost and loopback IPs are grouped into a `local-dev` room so you can test across browser tabs).
-3. The server assigns a random alias (e.g. *Crimson Falcon*, *Silent Koala*) and parses the User-Agent to determine whether the peer is a Desktop, Phone, or Tablet.
-4. Clients exchange SDP offers/answers and ICE candidates through the WebSocket. Once the peer connection connects, the signaling server's job is done.
+1. Clients connect to `/ws` (optionally with `?room=CODE`, validated against `/^[a-zA-Z0-9_-]{4,24}$/`).
+2. By default, the server hashes `req.socket.remoteAddress` (only trusting `x-forwarded-for` when `TRUST_PROXY=true`). Empty IPs are rejected in production.
+3. Signaling frames are strictly scoped—the server verifies `sender.room === target.room` before forwarding any offer, answer, or ICE candidate.
+4. `GET /api/ice-servers` supplies STUN servers plus optional TURN credentials when `TURN_URL`, `TURN_USERNAME`, and `TURN_CREDENTIAL` are set.
 
-### 2. The 64KB Chunking & Backpressure Problem
-WebRTC data channels are built on SCTP. If you try to pass an entire 500MB `Blob` or `ArrayBuffer` directly to `dataChannel.send()`, the browser tries to buffer the entire file in memory before chunking it. In Chrome or Safari, this immediately throws an `OperationError` or crashes the tab.
+### 2. Framed Chunking & Streaming Disk Writes
+WebRTC data channels run over SCTP. Pushing large files directly to `send()` overflows the browser's SCTP queue, and collecting chunks in an array crashes tabs on multi-gigabyte transfers.
 
-To solve this:
-1. Files are sliced using `file.slice()` into **64KB chunks** (`65,536` bytes), which fits comfortably within standard SCTP MTU guidelines.
-2. The sender monitors `channel.bufferedAmount`. If the buffer exceeds **512KB**, the sender loop pauses:
-   ```ts
-   if (channel.bufferedAmount > BUFFER_THRESHOLD) {
-     await new Promise<void>((resolve) => {
-       const onLow = () => {
-         channel.removeEventListener('bufferedamountlow', onLow);
-         resolve();
-       };
-       channel.addEventListener('bufferedamountlow', onLow);
-     });
-   }
-   ```
-3. The receiver collects chunks in memory, updates progress, and when the byte count matches the header metadata, constructs a single `Blob` and triggers the download prompt.
+BeamDrop avoids both:
+1. **Sender:** Slices files with `file.slice()` into **64KB chunks**, prefixes a compact binary header (`version`, `transferId`, `chunkIndex`, `Float64` byte `offset`), and awaits `bufferedamountlow` (rejecting immediately if the channel drops) whenever `bufferedAmount > 512KB`.
+2. **Receiver:** Parses incoming frames, queues sequential disk writes directly into OPFS (`navigator.storage.getDirectory()`) or File System Access (`FileSystemWritableFileStream`), sends a `file-ack` when flushed, and triggers the browser download from the disk-backed file handle.
 
 ---
 
 ## Tech Stack & Compatibility
 
-- **Backend:** Node.js, Express, `ws` (native WebSocket, no heavy socket.io bloat), TypeScript.
-- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, Lucide icons.
-- **Node.js Compatibility:** Tested on Node.js **v20.x**, **v22.x**, and **v26.x** (ESM native).
-- **Browsers:** Modern Chrome, Firefox, Safari (iOS 15+), Edge.
+- **Backend:** Node.js, Express, `ws` (`maxPayload: 64KB`, per-connection rate limiting), TypeScript.
+- **Web Frontend:** React 18, Vite, TypeScript, Tailwind CSS, `uqr`, Lucide icons.
+- **Desktop App:** Electron (`titleBarOverlay`, system tray, embedded Node signaling server), TypeScript.
+- **Mobile App:** Expo (SDK 52), React Native, `react-native-webrtc`, `expo-file-system`, `expo-document-picker`, `expo-clipboard`, `expo-sharing`, `uqr`.
+- **Node.js Compatibility:** Tested on Node.js **v20.x**, **v22.x**, and **v26.x**.
 
 ---
 
@@ -92,7 +83,7 @@ To solve this:
 
 ### Prerequisites
 
-- Node.js 20, 22, or 26 installed
+- Node.js 20, 22, or 26+
 - npm 9+
 
 ### 1. Clone & Install
@@ -103,7 +94,7 @@ cd beamdrop
 npm install
 ```
 
-### 2. Run in Development
+### 2. Run Web App in Development
 
 Open two terminal tabs:
 
@@ -112,22 +103,64 @@ Open two terminal tabs:
 cd server
 npm run dev
 ```
-Server starts on `http://localhost:3000`.
+Starts on `http://localhost:3000` (WebSocket on `/ws`).
 
-**Terminal 2 (Frontend):**
+**Terminal 2 (Web client):**
 ```bash
 cd client
 npm run dev
 ```
-Vite dev server starts on `http://localhost:5173`.
+Starts on `http://localhost:5173` (proxies `/ws` and `/api` to port `3000`).
 
-Now open `http://localhost:5173` in two separate browser windows (or an incognito tab) to watch them discover each other and test sending files.
+### 3. Run Mobile App (`mobile/`)
+
+Because `react-native-webrtc` includes native WebRTC bindings, run it via an Expo development build rather than Expo Go:
+
+```bash
+cd mobile
+
+# Verify TypeScript types
+npm run typecheck
+
+# Generate native Android/iOS projects and run on a device or emulator
+npx expo prebuild
+npx expo run:android
+# or
+npx expo run:ios
+```
+
+In the mobile app's **Pair & QR** tab (or connection modal), set the Signaling Server URL to your machine's LAN IP (e.g., `http://192.168.1.20:3000`).
+
+### 4. Run Windows Desktop App (`desktop/`)
+
+Build the server and web client first, then launch or package the Electron shell:
+
+```bash
+npm run build
+npm run dev --workspace=desktop
+
+# Optional: build Windows installer / portable binary into release/
+npm run pack:win --workspace=desktop
+```
+
+The desktop app embeds the Node.js signaling server on port `3000`, exposes the machine's LAN IP in the **Pair & QR** tab so phones can scan the QR ticket directly, and minimizes cleanly to the system tray.
+
+---
+
+## Environment Variables (Server)
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `PORT` | `3000` | HTTP and WebSocket port |
+| `HOST` | `0.0.0.0` | Bind address |
+| `TRUST_PROXY` | `false` | Set to `true` behind Nginx/Caddy/Cloudflare to use `x-forwarded-for` |
+| `TURN_URL` | — | Optional TURN relay URL (e.g. `turn:turn.example.com:3478`) |
+| `TURN_USERNAME` | — | Optional TURN username |
+| `TURN_CREDENTIAL` | — | Optional TURN credential |
 
 ---
 
 ## Running with Docker
-
-A multi-stage Docker build is included that compiles the frontend and serves both the static UI and the WebSocket signaling server through a single container.
 
 ```bash
 docker compose up -d --build
@@ -135,10 +168,22 @@ docker compose up -d --build
 
 Then visit `http://localhost:3000`.
 
-To view logs or stop:
+---
+
+## Testing & Verification
+
 ```bash
-docker compose logs -f
-docker compose down
+# Build all workspaces (server, client, desktop, mobile)
+npm run build
+
+# Verify mobile TypeScript types explicitly
+npm run typecheck --workspace=mobile
+
+# Run Vitest unit tests (server room isolation & client binary protocol)
+npm test
+
+# Run Playwright end-to-end verification (discovery, rename, text, 3MB transfer, cancel)
+npm run test:e2e
 ```
 
 ---
@@ -147,33 +192,40 @@ docker compose down
 
 ```text
 beamdrop/
+├── assets/                  # Shared logo mark (logo.png, logo.svg)
 ├── client/
-│   ├── src/
-│   │   ├── components/      # Radar, peer cards, modals, bars
-│   │   ├── hooks/           # useWebRTC, useSignaling
-│   │   ├── i18n/            # English and Persian translations + RTL context
-│   │   ├── types/           # Client-side data contracts
-│   │   ├── utils/           # Chunking, byte formatting, synthesized audio
-│   │   ├── App.tsx          # Root view coordinator
-│   │   └── main.tsx         # Mounts React tree with I18nProvider
-│   ├── tailwind.config.js
-│   └── vite.config.ts
+│   ├── public/              # Preview screenshots (preview.png, preview-fa.png)
+│   └── src/
+│       ├── components/      # Orbital radar, Quick Beam card, QR pairing, modals
+│       ├── hooks/           # useSignaling, useWebRTC
+│       ├── i18n/            # English & Persian translations + RTL context
+│       ├── utils/           # Synthesized Web Audio feedback
+│       └── webrtc/          # protocol.ts, PeerSession.ts, TransferEngine.ts, storage.ts
+├── desktop/
+│   └── src/                 # Electron main process, tray, embedded LAN server & preload
+├── mobile/
+│   └── src/
+│       ├── components/      # Native orbital radar, circular transfer ring, QR card
+│       ├── hooks/           # Mobile signaling & WebRTC hooks
+│       ├── i18n/            # English & Persian AsyncStorage translations
+│       └── webrtc/          # Wire-compatible react-native-webrtc session & streaming I/O
 ├── server/
-│   ├── src/
-│   │   ├── utils/           # Name generator, UA parser
-│   │   ├── index.ts         # Express & WebSocket server
-│   │   ├── rooms.ts         # Room management and signal routing
-│   │   └── types.ts         # Signaling contracts
-│   └── tsconfig.json
+│   └── src/
+│       ├── __tests__/       # Vitest room isolation & signaling security tests
+│       ├── utils/           # Name generator, UA parser, validation & rate limiter
+│       ├── app.ts           # Express, /api/ice-servers, /ws server
+│       ├── index.ts         # Server entrypoint
+│       └── rooms.ts         # Room grouping & cross-room signal guard
+├── scripts/
+│   └── e2e-verify.mjs       # Playwright WebRTC E2E verification & screenshot tool
+├── BRAND.md                 # Visual tokens & logo usage guidelines
 ├── docker-compose.yml
 ├── Dockerfile
-└── README.md
+└── package.json
 ```
 
 ---
 
-## Contributing & License
-
-Contributions, bug reports, and ideas are welcome. Found a WebRTC edge case on a weird network setup? Feel free to open an issue or PR.
+## License
 
 Distributed under the [MIT License](LICENSE).

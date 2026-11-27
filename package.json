@@ -1,15 +1,19 @@
 {
   "name": "beamdrop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Peer-to-peer local network file and text sharing over WebRTC",
   "private": true,
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "mobile",
+    "desktop"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "npm run dev --workspace=server & npm run dev --workspace=client",
     "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "node scripts/e2e-verify.mjs",
     "start": "npm run start --workspace=server"
   },
   "keywords": [
@@ -18,8 +22,12 @@
     "file-sharing",
     "websocket",
     "signaling",
-    "peer-to-peer"
+    "peer-to-peer",
+    "react-native"
   ],
   "author": "Green-tero",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
 }
