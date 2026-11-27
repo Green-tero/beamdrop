@@ -14,8 +14,14 @@ export interface Peer {
   joinedAt: number;
 }
 
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
 export type ClientMessage =
-  | { type: 'signal'; target: string; payload: unknown }
+  | { type: 'signal'; target: string; payload: Record<string, unknown> }
   | { type: 'ping' }
   | { type: 'rename'; name: string };
 

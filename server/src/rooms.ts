@@ -1,36 +1,63 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { ExtendedWebSocket, Peer, ServerMessage } from './types.js';
+import { validateRoomCode } from './utils/validation.js';
+
+export interface RoomExtractionOptions {
+  trustProxy?: boolean;
+  isProduction?: boolean;
+}
 
 export class RoomManager {
   private peers = new Map<string, Peer>();
   private sockets = new Map<string, ExtendedWebSocket>();
   private rooms = new Map<string, Set<string>>();
 
-  extractRoomId(req: IncomingMessage): string {
-    const forwarded = req.headers['x-forwarded-for'];
-    let ip = '';
+  extractRoomId(req: IncomingMessage, options?: RoomExtractionOptions): string | null {
+    const trustProxy = options?.trustProxy ?? process.env.TRUST_PROXY === 'true';
+    const isProduction = options?.isProduction ?? process.env.NODE_ENV === 'production';
 
-    if (typeof forwarded === 'string') {
-      ip = forwarded.split(',')[0].trim();
-    } else if (Array.isArray(forwarded) && forwarded.length > 0) {
-      ip = forwarded[0].trim();
-    } else {
-      ip = req.socket.remoteAddress || '';
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+    const roomParam = parsedUrl.searchParams.get('room');
+    if (roomParam !== null) {
+      const trimmed = roomParam.trim();
+      if (!validateRoomCode(trimmed)) {
+        return null;
+      }
+      return `code:${trimmed}`;
     }
 
-    // Strip IPv4-mapped IPv6 prefix (::ffff:)
+    let ip = '';
+    if (trustProxy) {
+      const forwarded = req.headers['x-forwarded-for'];
+      if (typeof forwarded === 'string') {
+        ip = forwarded.split(',')[0].trim();
+      } else if (Array.isArray(forwarded) && forwarded.length > 0) {
+        ip = forwarded[0].trim();
+      }
+    }
+
+    if (!ip) {
+      ip = req.socket?.remoteAddress || '';
+    }
+
     if (ip.startsWith('::ffff:')) {
       ip = ip.substring(7);
     }
 
-    // Treat localhost / private loopbacks as the same development room
-    if (!ip || ip === '::1' || ip === '127.0.0.1' || ip === 'localhost') {
-      return 'local-dev';
+    if (!ip) {
+      return isProduction ? null : 'net:local-dev';
     }
 
-    // Hash the IP to avoid storing raw client IP addresses
-    return crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16);
+    if (ip === '::1' || ip === '127.0.0.1' || ip === 'localhost') {
+      if (!isProduction) {
+        return 'net:local-dev';
+      }
+      ip = '127.0.0.1';
+    }
+
+    const hash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16);
+    return `net:${hash}`;
   }
 
   addPeer(ws: ExtendedWebSocket, peer: Peer): void {
@@ -95,6 +122,20 @@ export class RoomManager {
         ws.send(data);
       }
     }
+  }
+
+  forwardSignal(senderId: string, targetId: string, payload: Record<string, unknown>): boolean {
+    const sender = this.peers.get(senderId);
+    const target = this.peers.get(targetId);
+    if (!sender || !target || sender.room !== target.room) {
+      return false;
+    }
+
+    return this.send(targetId, {
+      type: 'signal',
+      sender: senderId,
+      payload
+    });
   }
 
   send(peerId: string, message: ServerMessage): boolean {
