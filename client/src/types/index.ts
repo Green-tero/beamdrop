@@ -12,6 +12,14 @@ export interface Peer {
   joinedAt: number;
 }
 
+export type ConnectionPath = 'direct' | 'relay' | 'unknown';
+
+export interface PeerConnectionInfo {
+  connected: boolean;
+  path: ConnectionPath;
+  verificationCode: string | null;
+}
+
 export interface FileMetadata {
   transferId: string;
   name: string;
@@ -32,7 +40,7 @@ export interface FileTransferProgress {
   bytesTransferred: number;
   percentage: number;
   status: FileTransferStatus;
-  speed: number; // bytes per second
+  speed: number;
   errorMessage?: string;
 }
 

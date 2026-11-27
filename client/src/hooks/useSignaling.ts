@@ -11,35 +11,69 @@ interface ServerMessage {
   message?: string;
 }
 
+const ROOM_CODE_REGEX = /^[a-zA-Z0-9_-]{4,24}$/;
+
+function getInitialRoomCode(): string | null {
+  if (typeof window === 'undefined') return null;
+  const param = new URLSearchParams(window.location.search).get('room')?.trim();
+  if (param && ROOM_CODE_REGEX.test(param)) {
+    return param;
+  }
+  return null;
+}
+
 export function useSignaling(onSignalReceived?: (sender: string, payload: unknown) => void) {
   const [self, setSelf] = useState<Peer | null>(null);
   const [peers, setPeers] = useState<Peer[]>([]);
   const [connected, setConnected] = useState<boolean>(false);
+  const [roomCode, setRoomCodeState] = useState<string | null>(getInitialRoomCode);
 
   const socketRef = useRef<WebSocket | null>(null);
   const signalCallbackRef = useRef(onSignalReceived);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const pingIntervalRef = useRef<number | null>(null);
+  const backoffAttemptRef = useRef<number>(0);
+  const manualCloseRef = useRef<boolean>(false);
 
   useEffect(() => {
     signalCallbackRef.current = onSignalReceived;
   }, [onSignalReceived]);
 
-  const connect = useCallback(() => {
-    if (socketRef.current && (socketRef.current.readyState === WebSocket.OPEN || socketRef.current.readyState === WebSocket.CONNECTING)) {
+  const clearTimers = useCallback(() => {
+    if (reconnectTimeoutRef.current !== null) {
+      window.clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    if (pingIntervalRef.current !== null) {
+      window.clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
+    }
+  }, []);
+
+  const connect = useCallback((activeRoom: string | null) => {
+    if (
+      socketRef.current &&
+      (socketRef.current.readyState === WebSocket.OPEN ||
+        socketRef.current.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
+    manualCloseRef.current = false;
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    // In dev mode with Vite proxy or direct port 3000
-    const host = window.location.port === '5173'
-      ? `${window.location.hostname}:3000`
-      : window.location.host;
-
-    const ws = new WebSocket(`${protocol}//${host}`);
+    const query = activeRoom ? `?room=${encodeURIComponent(activeRoom)}` : '';
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws${query}`);
     socketRef.current = ws;
 
     ws.onopen = () => {
       setConnected(true);
+      backoffAttemptRef.current = 0;
+
+      pingIntervalRef.current = window.setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 20_000);
     };
 
     ws.onmessage = (event) => {
@@ -49,14 +83,15 @@ export function useSignaling(onSignalReceived?: (sender: string, payload: unknow
         switch (msg.type) {
           case 'init':
             if (msg.peer) setSelf(msg.peer);
-            if (msg.peers) setPeers(msg.peers);
+            setPeers(msg.peers ?? []);
             break;
 
           case 'peer-joined':
             if (msg.peer) {
+              const joined = msg.peer;
               setPeers((prev) => {
-                const exists = prev.some((p) => p.id === msg.peer!.id);
-                return exists ? prev : [...prev, msg.peer!];
+                const exists = prev.some((p) => p.id === joined.id);
+                return exists ? prev : [...prev, joined];
               });
             }
             break;
@@ -69,7 +104,8 @@ export function useSignaling(onSignalReceived?: (sender: string, payload: unknow
 
           case 'peer-updated':
             if (msg.peer) {
-              setPeers((prev) => prev.map((p) => (p.id === msg.peer!.id ? msg.peer! : p)));
+              const updated = msg.peer;
+              setPeers((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
             }
             break;
 
@@ -89,47 +125,80 @@ export function useSignaling(onSignalReceived?: (sender: string, payload: unknow
 
     ws.onclose = () => {
       setConnected(false);
+      clearTimers();
       socketRef.current = null;
+
+      if (manualCloseRef.current) return;
+
+      const delay = Math.min(15_000, 1000 * Math.pow(2, backoffAttemptRef.current));
+      backoffAttemptRef.current += 1;
       reconnectTimeoutRef.current = window.setTimeout(() => {
-        connect();
-      }, 2500);
+        connect(activeRoom);
+      }, delay);
     };
 
     ws.onerror = () => {
       ws.close();
     };
-  }, []);
+  }, [clearTimers]);
 
   useEffect(() => {
-    connect();
+    connect(roomCode);
 
     return () => {
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
+      manualCloseRef.current = true;
+      clearTimers();
       if (socketRef.current) {
         socketRef.current.close();
+        socketRef.current = null;
       }
     };
-  }, [connect]);
+  }, [connect, roomCode, clearTimers]);
+
+  const setRoomCode = useCallback((nextCode: string | null) => {
+    const normalized = nextCode?.trim() || null;
+    if (normalized && !ROOM_CODE_REGEX.test(normalized)) {
+      return false;
+    }
+
+    const url = new URL(window.location.href);
+    if (normalized) {
+      url.searchParams.set('room', normalized);
+    } else {
+      url.searchParams.delete('room');
+    }
+    window.history.replaceState({}, '', url.toString());
+
+    backoffAttemptRef.current = 0;
+    setPeers([]);
+    setSelf(null);
+    setRoomCodeState(normalized);
+    return true;
+  }, []);
 
   const sendSignal = useCallback((target: string, payload: unknown) => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({
-        type: 'signal',
-        target,
-        payload
-      }));
+      socketRef.current.send(
+        JSON.stringify({
+          type: 'signal',
+          target,
+          payload
+        })
+      );
     }
   }, []);
 
   const updateName = useCallback((newName: string) => {
+    const trimmed = newName.trim().slice(0, 32);
+    if (!trimmed) return;
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({
-        type: 'rename',
-        name: newName
-      }));
-      setSelf((prev) => (prev ? { ...prev, name: newName } : null));
+      socketRef.current.send(
+        JSON.stringify({
+          type: 'rename',
+          name: trimmed
+        })
+      );
+      setSelf((prev) => (prev ? { ...prev, name: trimmed } : null));
     }
   }, []);
 
@@ -137,6 +206,8 @@ export function useSignaling(onSignalReceived?: (sender: string, payload: unknow
     self,
     peers,
     connected,
+    roomCode,
+    setRoomCode,
     sendSignal,
     updateName
   };
