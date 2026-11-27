@@ -1,0 +1,51 @@
+import React, { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
+import { encode } from 'uqr';
+import { COLORS } from '../theme';
+
+interface QrCodeCardProps {
+  value: string;
+  size?: number;
+}
+
+export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => {
+  const { modules, count } = useMemo(() => {
+    const res = encode(value, { ecc: 'M', border: 2 });
+    return {
+      modules: res.data,
+      count: res.size
+    };
+  }, [value]);
+
+  const rects = useMemo(() => {
+    const out: React.ReactElement[] = [];
+    for (let y = 0; y < count; y++) {
+      for (let x = 0; x < count; x++) {
+        if (modules[y][x]) {
+          out.push(<Rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#141416" />);
+        }
+      }
+    }
+    return out;
+  }, [modules, count]);
+
+  return (
+    <View style={styles.frame}>
+      <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`}>
+        <Rect width={count} height={count} fill="#f4f2ed" />
+        {rects}
+      </Svg>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  frame: {
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: '#f4f2ed',
+    borderWidth: 1,
+    borderColor: COLORS.border
+  }
+});
