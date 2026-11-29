@@ -76,11 +76,9 @@ export class TransferEngine {
     session: PeerSession,
     selfName: string
   ): Promise<void> {
-    const sourceFile = new File(file.uri);
-    const totalSize = file.size || sourceFile.size || 0;
     const metadata = createFileMetadata({
       name: file.name,
-      size: totalSize,
+      size: file.size || 0,
       mimeType: file.mimeType
     });
 
@@ -105,8 +103,16 @@ export class TransferEngine {
     this.trackId(metadata.transferId);
     this.emitTransfers();
 
-    const handle = sourceFile.open();
+    let handle: ReturnType<File['open']> | null = null;
     try {
+      const sourceFile = new File(file.uri);
+      const totalSize = file.size || sourceFile.size || 0;
+      if (totalSize !== metadata.size) {
+        metadata.size = totalSize;
+        entry.progress.fileSize = totalSize;
+        this.emitTransfers();
+      }
+      handle = sourceFile.open();
       await session.ensureDataChannel();
 
       if (entry.aborted) {
@@ -182,7 +188,7 @@ export class TransferEngine {
       this.emitTransfers();
     } finally {
       try {
-        handle.close();
+        handle?.close();
       } catch {
         // Ignore already-closed handle
       }

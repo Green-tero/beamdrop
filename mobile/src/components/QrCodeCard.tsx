@@ -23,7 +23,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => 
     for (let y = 0; y < count; y++) {
       for (let x = 0; x < count; x++) {
         if (modules[y][x]) {
-          out.push(<Rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#141416" />);
+          out.push(<Rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#111111" />);
         }
       }
     }
@@ -33,7 +33,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => 
   return (
     <View style={styles.frame}>
       <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`}>
-        <Rect width={count} height={count} fill="#f4f2ed" />
+        <Rect width={count} height={count} fill="#ffffff" />
         {rects}
       </Svg>
     </View>
@@ -43,9 +43,9 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => 
 const styles = StyleSheet.create({
   frame: {
     padding: 12,
-    borderRadius: 18,
-    backgroundColor: '#f4f2ed',
-    borderWidth: 1,
+    borderRadius: 10,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
     borderColor: COLORS.border
   }
 });

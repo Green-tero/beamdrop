@@ -42,7 +42,13 @@ export const Header: React.FC<HeaderProps> = ({
           activeOpacity={0.75}
         >
           <Link2 size={13} color={COLORS.accentInk} />
-          <Text style={[styles.pillText, roomCode ? styles.pillTextActive : null]}>
+          <Text
+            style={[
+              styles.pillText,
+              roomCode ? styles.pillTextActive : null,
+              roomCode ? styles.ltrText : null
+            ]}
+          >
             {roomCode ? t.roomBadge(roomCode) : t.roomLocal}
           </Text>
         </TouchableOpacity>
@@ -105,9 +111,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 5,
-    backgroundColor: 'rgba(232, 106, 56, 0.12)',
+    backgroundColor: 'rgba(255, 90, 31, 0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(232, 106, 56, 0.28)'
+    borderColor: COLORS.accent
   },
   badgeText: {
     color: COLORS.accentInk,
@@ -131,22 +137,25 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 8,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border
   },
   pillActive: {
-    backgroundColor: 'rgba(232, 106, 56, 0.14)',
-    borderColor: 'rgba(232, 106, 56, 0.35)'
+    backgroundColor: COLORS.cta,
+    borderColor: COLORS.cta
   },
   pillText: {
-    color: COLORS.textSecondary,
+    color: COLORS.textPrimary,
     fontSize: 11,
-    fontWeight: '600'
+    fontWeight: '700'
   },
   pillTextActive: {
-    color: COLORS.accentInk
+    color: COLORS.ctaInk
+  },
+  ltrText: {
+    writingDirection: 'ltr'
   },
   statusPill: {
     flexDirection: 'row',

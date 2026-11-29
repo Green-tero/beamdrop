@@ -87,15 +87,15 @@ function createWindow(targetUrl: string): void {
     height: 820,
     minWidth: 880,
     minHeight: 620,
-    backgroundColor: '#0e0e0f',
+    backgroundColor: '#ece5d5',
     icon,
     autoHideMenuBar: true,
     titleBarStyle: process.platform === 'win32' ? 'hidden' : 'default',
     titleBarOverlay:
       process.platform === 'win32'
         ? {
-            color: '#141416',
-            symbolColor: '#a19e98',
+            color: '#ece5d5',
+            symbolColor: '#161513',
             height: 40
           }
         : undefined,

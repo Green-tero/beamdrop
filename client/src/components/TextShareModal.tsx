@@ -36,21 +36,21 @@ export const SendTextModal: React.FC<SendTextModalProps> = ({ targetPeer, onSend
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 animate-fade-in">
-      <div className="w-full max-w-md bg-elevated border border-line rounded-2xl p-6 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 animate-fade-in">
+      <div className="w-full max-w-md bg-paper border-[1.5px] border-ink rounded-[10px] p-5 relative">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-accent/10 border border-accent/25 text-accent-ink">
-              <MessageSquare className="h-5 w-5" />
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-[8px] bg-acc text-white border-[1.5px] border-ink">
+              <MessageSquare className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-semibold text-ink text-base">{t.sendTextMessageTitle}</h3>
-              <p className="text-xs text-ink-muted">{t.toPeer(targetPeer.name)}</p>
+              <h3 className="font-bold text-ink text-base">{t.sendTextMessageTitle}</h3>
+              <p className="text-xs text-muted">{t.toPeer(targetPeer.name)}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-card transition-colors duration-150 ease-beam"
+            className="p-1.5 rounded-[8px] text-muted hover:text-ink border-[1.5px] border-transparent hover:border-ink transition-colors"
             aria-label={t.close}
           >
             <X className="h-5 w-5" />
@@ -68,18 +68,18 @@ export const SendTextModal: React.FC<SendTextModalProps> = ({ targetPeer, onSend
             rows={5}
             autoFocus
             disabled={submitting}
-            className="w-full bg-inset border border-line rounded-xl p-3.5 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent resize-none font-mono disabled:opacity-60"
+            className="w-full bg-canvas border-[1.5px] border-ink rounded-[10px] p-3.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-acc resize-none font-mono disabled:opacity-60"
           />
 
           {error && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-status-error/10 border border-status-error/25 text-xs text-status-error">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-[8px] bg-err/10 border-[1.5px] border-err text-xs text-err">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs tabular-nums text-ink-subtle">
+            <span className="font-mono text-xs tabular-nums text-muted">
               {t.charCount(text.length)}
             </span>
             <div className="flex gap-2">
@@ -87,14 +87,14 @@ export const SendTextModal: React.FC<SendTextModalProps> = ({ targetPeer, onSend
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="py-2 px-4 rounded-xl bg-card hover:bg-card-hover border border-line text-ink-muted text-xs font-semibold transition-colors duration-150 ease-beam disabled:opacity-50"
+                className="py-2 px-4 rounded-[8px] bg-paper bd-hover-soft border-[1.5px] border-ink text-ink text-xs font-bold transition-transform active:scale-95 disabled:opacity-50"
               >
                 {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={!text.trim() || submitting}
-                className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-cta hover:bg-cta-hover disabled:opacity-50 disabled:pointer-events-none text-cta-ink text-xs font-bold transition-colors duration-150 ease-beam"
+                className="flex items-center gap-1.5 py-2 px-4 rounded-[8px] bg-acc text-white border-[1.5px] border-ink text-xs font-extrabold transition-transform active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{submitting ? t.sending : t.send}</span>
@@ -136,21 +136,21 @@ export const ReceivedTextModal: React.FC<ReceivedTextModalProps> = ({ message, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 animate-fade-in">
-      <div className="w-full max-w-md bg-elevated border border-line rounded-2xl p-6 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 animate-fade-in">
+      <div className="w-full max-w-md bg-paper border-[1.5px] border-ink rounded-[10px] p-5 relative">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-accent/10 border border-accent/25 text-accent-ink">
-              <MessageSquare className="h-5 w-5" />
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-[8px] bg-acc text-white border-[1.5px] border-ink">
+              <MessageSquare className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-semibold text-ink text-base">{t.messageReceivedTitle}</h3>
-              <p className="text-xs text-ink-muted">{t.fromPeer(message.peerName)}</p>
+              <h3 className="font-bold text-ink text-base">{t.messageReceivedTitle}</h3>
+              <p className="text-xs text-muted">{t.fromPeer(message.peerName)}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-card transition-colors duration-150 ease-beam"
+            className="p-1.5 rounded-[8px] text-muted hover:text-ink border-[1.5px] border-transparent hover:border-ink transition-colors"
             aria-label={t.close}
           >
             <X className="h-5 w-5" />
@@ -158,7 +158,7 @@ export const ReceivedTextModal: React.FC<ReceivedTextModalProps> = ({ message, o
         </div>
 
         <div
-          className="bg-inset border border-line rounded-xl p-4 max-h-60 overflow-y-auto mb-5 font-mono text-xs text-ink whitespace-pre-wrap break-words select-all text-left"
+          className="bg-canvas border-[1.5px] border-ink rounded-[10px] p-4 max-h-60 overflow-y-auto mb-5 font-mono text-xs text-ink whitespace-pre-wrap break-words select-all text-left"
           dir="ltr"
         >
           {message.text}
@@ -167,7 +167,7 @@ export const ReceivedTextModal: React.FC<ReceivedTextModalProps> = ({ message, o
         <div className="flex gap-2">
           <button
             onClick={handleCopy}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-cta hover:bg-cta-hover text-cta-ink text-xs font-bold transition-colors duration-150 ease-beam"
+            className="flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-[8px] bg-acc text-white border-[1.5px] border-ink text-xs font-extrabold transition-transform active:scale-95"
           >
             {copied ? (
               <>
@@ -183,7 +183,7 @@ export const ReceivedTextModal: React.FC<ReceivedTextModalProps> = ({ message, o
           </button>
           <button
             onClick={onClose}
-            className="py-2.5 px-4 rounded-xl bg-card hover:bg-card-hover border border-line text-ink-muted text-xs font-semibold transition-colors duration-150 ease-beam"
+            className="py-2 px-4 rounded-[8px] bg-paper bd-hover-soft border-[1.5px] border-ink text-ink text-xs font-bold transition-transform active:scale-95"
           >
             {t.close}
           </button>

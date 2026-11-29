@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(52, 211, 153, 0.1)',
+    backgroundColor: 'rgba(22, 138, 74, 0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.25)'
+    borderColor: 'rgba(22, 138, 74, 0.3)'
   },
   relayBadge: {
     backgroundColor: 'rgba(245, 158, 11, 0.12)',

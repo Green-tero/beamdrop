@@ -57,6 +57,10 @@ export class PeerSession {
     resolve: (ch: RNDataChannel) => void;
     reject: (err: Error) => void;
   }> = [];
+  private stableWaiters: Array<{
+    resolve: () => void;
+    reject: (err: Error) => void;
+  }> = [];
   private bufferDrainWaiters: Array<{
     resolve: () => void;
     reject: (err: Error) => void;
@@ -129,6 +133,24 @@ export class PeerSession {
         this.refreshConnectionMetadata();
       }
     };
+
+    this.pc.onsignalingstatechange = () => {
+      if (this.closed) {
+        this.rejectStableWaiters('Peer session closed');
+        return;
+      }
+      if (this.pc.signalingState === 'stable') {
+        const waiters = this.stableWaiters.splice(0);
+        for (const w of waiters) w.resolve();
+      }
+    };
+  }
+
+  private rejectStableWaiters(reason: string): void {
+    const waiters = this.stableWaiters.splice(0);
+    for (const w of waiters) {
+      w.reject(new Error(reason));
+    }
   }
 
   private async refreshConnectionMetadata(): Promise<void> {
@@ -339,23 +361,23 @@ export class PeerSession {
 
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
-        this.pc.onsignalingstatechange = null;
+        const idx = this.stableWaiters.indexOf(waiter);
+        if (idx !== -1) this.stableWaiters.splice(idx, 1);
         reject(new Error('Signaling negotiation timed out'));
       }, timeoutMs);
 
-      this.pc.onsignalingstatechange = () => {
-        if (this.closed) {
+      const waiter = {
+        resolve: () => {
           clearTimeout(timer);
-          this.pc.onsignalingstatechange = null;
-          reject(new Error('Peer session closed'));
-          return;
-        }
-        if (this.pc.signalingState === 'stable') {
-          clearTimeout(timer);
-          this.pc.onsignalingstatechange = null;
           resolve();
+        },
+        reject: (err: Error) => {
+          clearTimeout(timer);
+          reject(err);
         }
       };
+
+      this.stableWaiters.push(waiter);
     });
   }
 
@@ -461,6 +483,7 @@ export class PeerSession {
 
     const waiters = this.channelWaiters.splice(0);
     for (const w of waiters) w.reject(new Error('Peer session closed'));
+    this.rejectStableWaiters('Peer session closed');
     this.rejectDrainWaiters('Peer session closed');
 
     if (this.channel) {

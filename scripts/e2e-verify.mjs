@@ -102,7 +102,7 @@ async function run() {
     console.log('[e2e] Bidirectional text sharing verified');
 
     // Verify Direct LAN badge and DTLS code appeared on PeerCard after WebRTC connection opened
-    await pageA.getByText('Direct LAN').waitFor({ timeout: 10_000 });
+    await pageA.getByText('Direct LAN').first().waitFor({ timeout: 10_000 });
     console.log('[e2e] Direct LAN + DTLS badge verified');
 
     // 4. Multi-megabyte File Transfer (3 MB)
@@ -138,6 +138,45 @@ async function run() {
 
     await pageA.getByRole('button', { name: 'Done' }).click();
     await pageB.getByRole('button', { name: 'Done' }).click();
+
+    // 4b. Multi-file Batch Send (2 files simultaneously)
+    const batchDownloads = [];
+    const onBatchDownload = (d) => batchDownloads.push(d);
+    pageB.on('download', onBatchDownload);
+
+    await pageA.locator('input[type="file"]').first().setInputFiles([
+      { name: 'batch-one.txt', mimeType: 'text/plain', buffer: Buffer.from('batch-file-1') },
+      { name: 'batch-two.txt', mimeType: 'text/plain', buffer: Buffer.from('batch-file-2') }
+    ]);
+
+    await pageA.getByText('batch-one.txt').first().waitFor({ timeout: 10_000 });
+    await pageA.getByText('batch-two.txt').first().waitFor({ timeout: 10_000 });
+    await pageB.getByText('batch-one.txt').first().waitFor({ timeout: 10_000 });
+    await pageB.getByText('batch-two.txt').first().waitFor({ timeout: 10_000 });
+    await pageA.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('button')).filter(
+          (b) => b.textContent?.trim() === 'Done'
+        ).length === 2,
+      { timeout: 15_000 }
+    );
+    await pageB.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('button')).filter(
+          (b) => b.textContent?.trim() === 'Done'
+        ).length === 2,
+      { timeout: 15_000 }
+    );
+    pageB.off('download', onBatchDownload);
+    assert.equal(batchDownloads.length, 2);
+    console.log('[e2e] Multi-file batch send verified (2 files)');
+
+    while ((await pageA.getByRole('button', { name: 'Done' }).count()) > 0) {
+      await pageA.getByRole('button', { name: 'Done' }).first().click();
+    }
+    while ((await pageB.getByRole('button', { name: 'Done' }).count()) > 0) {
+      await pageB.getByRole('button', { name: 'Done' }).first().click();
+    }
 
     // 5. Bidirectional Cancel Transfer Behavior (32 MB)
     const largeSize = 32 * 1024 * 1024;
@@ -186,22 +225,23 @@ async function run() {
     await pageA.getByRole('heading', { name: 'iPhone 15 Pro' }).waitFor({ timeout: 10_000 });
     await pageA.getByRole('heading', { name: 'iPad Air' }).waitFor({ timeout: 10_000 });
 
+    async function saveScreenshot(fileName) {
+      const target = path.join(ROOT_DIR, 'client', 'public', fileName);
+      const buf = await pageA.screenshot({ fullPage: false });
+      await fs.rm(target, { force: true }).catch(() => {});
+      await fs.writeFile(target, buf);
+    }
+
     // Capture English 1440x900 @2x screenshot
     await pageA.waitForTimeout(400);
-    await pageA.screenshot({
-      path: path.join(ROOT_DIR, 'client', 'public', 'preview.png'),
-      fullPage: false
-    });
+    await saveScreenshot('preview.png');
     console.log('[e2e] Saved client/public/preview.png');
 
     // Switch to Persian RTL and capture preview-fa.png
     await pageA.locator('button:has-text("FA")').click();
     await pageA.waitForFunction(() => document.documentElement.dir === 'rtl');
     await pageA.waitForTimeout(400);
-    await pageA.screenshot({
-      path: path.join(ROOT_DIR, 'client', 'public', 'preview-fa.png'),
-      fullPage: false
-    });
+    await saveScreenshot('preview-fa.png');
     console.log('[e2e] Saved client/public/preview-fa.png');
 
     await ctxPhone.close();

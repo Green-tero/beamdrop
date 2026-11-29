@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: 'rgba(232, 106, 56, 0.12)',
+    backgroundColor: 'rgba(255, 90, 31, 0.12)',
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -219,9 +219,9 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(248, 113, 113, 0.12)',
+    backgroundColor: 'rgba(220, 38, 38, 0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.25)',
+    borderColor: 'rgba(220, 38, 38, 0.3)',
     marginBottom: 12
   },
   errorText: {

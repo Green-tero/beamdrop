@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Github,
+  Globe,
   Info,
-  Languages,
-  Link2,
   Moon,
   QrCode,
   Radio,
@@ -29,11 +28,11 @@ type WorkspaceTab = 'radar' | 'transfers' | 'pair';
 
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 821 : true
   );
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('(min-width: 821px)');
     const onChange = () => setIsDesktop(mq.matches);
     onChange();
     mq.addEventListener('change', onChange);
@@ -54,14 +53,14 @@ export const App: React.FC = () => {
   const [isRoomOpen, setIsRoomOpen] = useState(false);
   const [isGlobalDragging, setIsGlobalDragging] = useState(false);
   const [transferHistory, setTransferHistory] = useState<FileTransferProgress[]>([]);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = window.localStorage.getItem('beamdrop_theme');
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
       // Ignore storage access failures
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
@@ -73,7 +72,7 @@ export const App: React.FC = () => {
     }
   }, [theme]);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   const signalHandlerRef = useRef<(sender: string, payload: unknown) => void>(() => {});
 
@@ -149,7 +148,9 @@ export const App: React.FC = () => {
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const target = peers.length === 1 ? peers[0] : selectedPeer;
       if (target) {
-        sendFile(target, e.dataTransfer.files[0]);
+        for (const file of Array.from(e.dataTransfer.files)) {
+          sendFile(target, file);
+        }
       }
     }
   };
@@ -163,19 +164,19 @@ export const App: React.FC = () => {
     {
       id: 'radar',
       label: t.navRadar,
-      icon: <Radio className="h-4 w-4" />,
+      icon: <Radio className="h-[18px] w-[18px]" />,
       badge: peers.length > 0 ? peers.length : undefined
     },
     {
       id: 'transfers',
       label: t.navTransfers,
-      icon: <ArrowLeftRight className="h-4 w-4" />,
+      icon: <ArrowLeftRight className="h-[18px] w-[18px]" />,
       badge: transferHistory.length > 0 ? transferHistory.length : undefined
     },
     {
       id: 'pair',
       label: t.navPair,
-      icon: <QrCode className="h-4 w-4" />
+      icon: <QrCode className="h-[18px] w-[18px]" />
     }
   ];
 
@@ -197,27 +198,27 @@ export const App: React.FC = () => {
       onDragOver={handleGlobalDragOver}
       onDragLeave={handleGlobalDragLeave}
       onDrop={handleGlobalDrop}
-      className="min-h-screen bg-canvas text-ink flex selection:bg-accent/20 selection:text-ink relative overflow-x-hidden"
+      className="min-h-screen bg-canvas text-ink flex relative overflow-x-hidden"
     >
       {isDesktop && (
-        <aside className="w-64 shrink-0 bg-elevated border-e border-line flex flex-col justify-between p-4">
-          <div>
-            <div className="flex items-center gap-3 px-2 py-2 mb-6">
-              <BeamDropLogo className="h-9 w-9 shrink-0" />
+        <aside className="w-[250px] shrink-0 sticky top-0 h-screen bg-paper border-e-[1.5px] border-ink px-4 py-5 flex flex-col justify-between gap-6 z-30">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 px-1">
+              <BeamDropLogo className="w-[46px] h-[46px] shrink-0" />
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[20px] font-extrabold tracking-tight text-ink leading-none">
                     {t.appTitle}
                   </span>
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-accent/10 text-accent-ink border border-accent/25">
+                  <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[4px] border-[1.5px] border-acc text-acc leading-tight">
                     {t.p2pBadge}
                   </span>
                 </div>
-                <p className="text-[11px] text-ink-muted leading-tight mt-0.5">{t.tagline}</p>
+                <p className="text-[12px] text-muted leading-snug mt-1">{t.tagline}</p>
               </div>
             </div>
 
-            <nav className="space-y-1.5">
+            <nav className="flex flex-col gap-2">
               {navItems.map((item) => {
                 const active = activeTab === item.id;
                 return (
@@ -225,20 +226,16 @@ export const App: React.FC = () => {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium border transition-colors duration-150 ease-beam ${
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-sm border-[1.5px] transition-all active:scale-[0.98] ${
                       active
-                        ? 'bg-card border-line-strong text-ink'
-                        : 'bg-transparent border-transparent text-ink-muted hover:bg-card/60 hover:text-ink'
+                        ? 'bg-ink text-bg border-ink font-extrabold'
+                        : 'bg-transparent border-transparent text-ink font-medium hover:border-ink'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className={active ? 'text-accent-ink' : 'text-ink-muted'}>
-                        {item.icon}
-                      </span>
-                      <span>{item.label}</span>
-                    </span>
+                    {item.icon}
+                    <span>{item.label}</span>
                     {item.badge !== undefined && (
-                      <span className="font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-md bg-inset border border-line text-ink-muted">
+                      <span className="ms-auto font-mono tabular-nums min-w-[24px] text-center text-xs font-extrabold px-1.5 py-0 rounded-[6px] border-[1.5px] border-current leading-snug">
                         {item.badge}
                       </span>
                     )}
@@ -252,148 +249,116 @@ export const App: React.FC = () => {
         </aside>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         <header
           style={dragStyle}
-          className={`w-full border-b border-line bg-elevated/95 ${
+          className={`w-full max-w-[1180px] mx-auto px-4 sm:px-7 pt-5 pb-4 flex items-center gap-2.5 flex-wrap ${
             isElectronWin ? 'pr-36' : ''
           }`}
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {!isDesktop && <BeamDropLogo className="h-8 w-8 shrink-0" />}
-              <h1 className="text-sm sm:text-base font-semibold text-ink truncate">
-                {navItems.find((n) => n.id === activeTab)?.label}
-              </h1>
-            </div>
-
-            <div style={noDragStyle} className="flex items-center gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsRoomOpen(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors duration-150 ease-beam ${
-                  roomCode
-                    ? 'bg-accent/15 border-accent/35 text-accent-ink hover:bg-accent/20'
-                    : 'bg-card border-line text-ink-muted hover:bg-card-hover hover:text-ink'
-                }`}
-                title={t.pairRoomTitle}
-              >
-                <Link2 className="h-3.5 w-3.5 text-accent-ink" />
-                <span className="hidden sm:inline" dir={roomCode ? 'ltr' : undefined}>
-                  {roomCode ? t.roomLabel(roomCode) : t.roomLocal}
-                </span>
-              </button>
-
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-line text-xs">
-                <span
-                  className={`inline-flex rounded-full h-2 w-2 ${
-                    connected ? 'bg-status-lan' : 'bg-status-relay'
-                  }`}
-                />
-                <span className="text-ink-muted font-medium tabular-nums">
-                  {connected ? t.peersOnline(peers.length) : t.connecting}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="p-2 rounded-lg bg-card hover:bg-card-hover border border-line text-ink-muted hover:text-ink transition-colors duration-150 ease-beam"
-                title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                aria-label="Toggle color theme"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card hover:bg-card-hover border border-line text-xs font-semibold text-ink-muted hover:text-ink transition-colors duration-150 ease-beam"
-                title={lang === 'en' ? 'تغییر زبان به فارسی' : 'Switch to English'}
-              >
-                <Languages className="h-3.5 w-3.5 text-accent-ink" />
-                <span className="uppercase text-[11px] tracking-wider">
-                  {lang === 'en' ? 'FA' : 'EN'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsAboutOpen(true)}
-                className="p-2 rounded-lg text-ink-muted hover:text-ink hover:bg-card border border-transparent hover:border-line transition-colors duration-150 ease-beam"
-                title={t.about}
-                aria-label={t.about}
-              >
-                <Info className="h-[18px] w-[18px]" />
-              </button>
-
-              <a
-                href="https://github.com/Green-tero/beamdrop"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 rounded-lg text-ink-muted hover:text-ink hover:bg-card border border-transparent hover:border-line transition-colors duration-150 ease-beam"
-                title={t.viewGithub}
-                aria-label="GitHub"
-              >
-                <Github className="h-[18px] w-[18px]" />
-              </a>
-            </div>
-          </div>
-
           {!isDesktop && (
-            <div style={noDragStyle} className="px-4 pb-3 flex items-center gap-2 overflow-x-auto">
-              {navItems.map((item) => {
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border shrink-0 transition-colors duration-150 ease-beam ${
-                      active
-                        ? 'bg-cta border-cta text-cta-ink font-semibold'
-                        : 'bg-card border-line text-ink-muted'
-                    }`}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-2.5 me-auto">
+              <BeamDropLogo className="w-9 h-9 shrink-0" />
+              <b className="text-[18px] font-extrabold text-ink">{t.appTitle}</b>
             </div>
           )}
+
+          {isDesktop && (
+            <h1 className="text-[20px] font-extrabold tracking-tight text-ink me-auto truncate">
+              {navItems.find((n) => n.id === activeTab)?.label}
+            </h1>
+          )}
+
+          <div style={noDragStyle} className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setIsRoomOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] border-[1.5px] border-ink bg-ink text-bg text-xs sm:text-sm font-extrabold transition-transform active:scale-95"
+              title={t.pairRoomTitle}
+            >
+              <QrCode className="h-4 w-4 shrink-0" />
+              <span dir={roomCode ? 'ltr' : undefined}>
+                {roomCode ? t.roomLabel(roomCode) : t.roomLocal}
+              </span>
+            </button>
+
+            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-[8px] border-[1.5px] border-ink bg-paper text-xs sm:text-sm font-medium text-ink">
+              <span
+                className={`inline-block w-2.5 h-2.5 rounded-full ${
+                  connected ? 'bg-ok' : 'bg-warn'
+                }`}
+              />
+              <span className="tabular-nums">
+                {connected ? t.peersOnline(peers.length) : t.connecting}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] border-[1.5px] border-ink bg-paper bd-hover-soft text-xs sm:text-sm font-extrabold text-ink transition-transform active:scale-95"
+              title={lang === 'en' ? 'تغییر زبان به فارسی' : 'Switch to English'}
+            >
+              <Globe className="h-4 w-4" />
+              <span className="uppercase">{lang === 'en' ? 'FA' : 'EN'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-ink bg-paper bd-hover-soft text-ink transition-transform active:scale-95"
+              title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+              aria-label="Toggle color theme"
+            >
+              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAboutOpen(true)}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-ink bg-paper bd-hover-soft text-ink transition-transform active:scale-95"
+              title={t.about}
+              aria-label={t.about}
+            >
+              <Info className="h-4 w-4" />
+            </button>
+
+            <a
+              href="https://github.com/Green-tero/beamdrop"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-ink bg-paper bd-hover-soft text-ink transition-transform active:scale-95"
+              title={t.viewGithub}
+              aria-label="GitHub"
+            >
+              <Github className="h-4 w-4" />
+            </a>
+          </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5">
+        <main className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-7">
           {activeTab === 'radar' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch h-full">
-              <div className="lg:col-span-7 flex">
-                <PeerRadar
-                  peers={peers}
-                  selectedPeerId={selectedPeer?.id ?? null}
-                  peerStates={peerStates}
-                  onSelectPeer={(peer) => setSelectedPeerId(peer.id)}
-                  onSendFile={sendFile}
-                  onRequestTextSend={(peer) => setTargetTextPeer(peer)}
-                />
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-5 items-stretch">
+              <PeerRadar
+                peers={peers}
+                selectedPeerId={selectedPeer?.id ?? null}
+                peerStates={peerStates}
+                onSelectPeer={(peer) => setSelectedPeerId(peer.id)}
+                onSendFile={sendFile}
+                onRequestTextSend={(peer) => setTargetTextPeer(peer)}
+              />
 
-              <div className="lg:col-span-5 flex">
-                <QuickBeamPanel
-                  peers={peers}
-                  selectedPeer={selectedPeer}
-                  transfers={transfers}
-                  onSelectPeer={(peer) => setSelectedPeerId(peer.id)}
-                  onSendFile={sendFile}
-                  onSendText={sendText}
-                  onCancelTransfer={cancelTransfer}
-                  onDismissTransfer={handleDismiss}
-                />
-              </div>
+              <QuickBeamPanel
+                peers={peers}
+                selectedPeer={selectedPeer}
+                peerStates={peerStates}
+                transfers={transfers}
+                onSelectPeer={(peer) => setSelectedPeerId(peer.id)}
+                onSendFile={sendFile}
+                onSendText={sendText}
+                onCancelTransfer={cancelTransfer}
+                onDismissTransfer={handleDismiss}
+              />
             </div>
           )}
 
@@ -412,14 +377,46 @@ export const App: React.FC = () => {
           {activeTab === 'pair' && <PairView roomCode={roomCode} onSelectRoom={setRoomCode} />}
         </main>
 
-        {!isDesktop && <SelfBar self={self} onUpdateName={updateName} />}
+        {!isDesktop && (
+          <div className="mt-5">
+            <SelfBar self={self} onUpdateName={updateName} />
+          </div>
+        )}
       </div>
 
+      {!isDesktop && (
+        <nav className="fixed inset-x-0 bottom-0 z-30 bg-paper border-t-[1.5px] border-ink px-2 py-1.5 flex gap-1.5">
+          {navItems.map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-[8px] border-[1.5px] text-xs transition-colors ${
+                  active
+                    ? 'bg-ink text-bg border-ink font-extrabold'
+                    : 'bg-transparent border-transparent text-ink font-medium'
+                }`}
+              >
+                {item.icon}
+                <span className="mt-0.5">{item.label}</span>
+                {item.badge !== undefined && (
+                  <span className="absolute -top-2 font-mono tabular-nums min-w-[18px] text-[10px] font-extrabold px-1 rounded-[5px] bg-paper text-ink border-[1.5px] border-ink">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
       {isGlobalDragging && peers.length > 0 && (
-        <div className="fixed inset-0 z-40 bg-canvas/85 border-2 border-dashed border-accent flex flex-col items-center justify-center pointer-events-none animate-fade-in">
-          <div className="text-center p-6 rounded-2xl bg-elevated border border-line">
-            <h3 className="text-lg font-semibold text-ink mb-1.5">{t.globalDropTitle}</h3>
-            <p className="text-xs text-accent-ink">
+        <div className="fixed inset-0 z-40 bg-canvas/85 border-[2px] border-dashed border-acc flex flex-col items-center justify-center pointer-events-none animate-fade-in">
+          <div className="text-center p-6 rounded-[10px] bg-paper border-[1.5px] border-ink">
+            <h3 className="text-lg font-extrabold text-ink mb-1.5">{t.globalDropTitle}</h3>
+            <p className="text-xs font-bold text-acc">
               {peers.length === 1
                 ? t.globalDropSingle(peers[0].name)
                 : selectedPeer

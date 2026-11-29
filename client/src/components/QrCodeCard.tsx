@@ -6,7 +6,7 @@ interface QrCodeCardProps {
   size?: number;
 }
 
-export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 160 }) => {
+export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => {
   const { modules, count } = useMemo(() => {
     const result = encode(value, { ecc: 'M', border: 2 });
     return {
@@ -20,7 +20,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 160 }) => 
     for (let y = 0; y < count; y++) {
       for (let x = 0; x < count; x++) {
         if (modules[y][x]) {
-          cells.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#141416" />);
+          cells.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#111111" />);
         }
       }
     }
@@ -28,7 +28,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 160 }) => 
   }, [modules, count]);
 
   return (
-    <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-[#f4f2ed] border border-line">
+    <div className="inline-flex items-center justify-center p-3 rounded-[8px] bg-[#ffffff] border-[1.5px] border-ink">
       <svg
         width={size}
         height={size}
@@ -37,7 +37,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 160 }) => 
         role="img"
         aria-label={value}
       >
-        <rect width={count} height={count} fill="#f4f2ed" />
+        <rect width={count} height={count} fill="#ffffff" />
         {rects}
       </svg>
     </div>

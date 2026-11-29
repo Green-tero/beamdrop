@@ -2,16 +2,19 @@
   "expo": {
     "name": "BeamDrop",
     "slug": "beamdrop",
-    "version": "0.3.0",
+    "version": "0.3.2",
     "orientation": "portrait",
     "icon": "../assets/logo.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0e0e0f",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ece5d5",
     "scheme": "beamdrop",
+    "plugins": [
+      "react-native-webrtc"
+    ],
     "splash": {
       "image": "../assets/logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0e0e0f"
+      "backgroundColor": "#ece5d5"
     },
     "ios": {
       "supportsTablet": true,
@@ -24,7 +27,7 @@
       "package": "dev.greentero.beamdrop",
       "adaptiveIcon": {
         "foregroundImage": "../assets/logo.png",
-        "backgroundColor": "#0e0e0f"
+        "backgroundColor": "#ece5d5"
       },
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",

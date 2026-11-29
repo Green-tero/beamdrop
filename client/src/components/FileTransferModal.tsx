@@ -28,7 +28,7 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
   if (transfers.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 animate-fade-in">
       <div className="w-full max-w-md space-y-3 max-h-[85vh] overflow-y-auto">
         {transfers.map((transfer) => {
           const isSending = transfer.direction === 'send';
@@ -41,11 +41,15 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
             <div
               key={transfer.transferId}
               data-testid={`transfer-card-${transfer.transferId}`}
-              className="w-full bg-elevated border border-line rounded-2xl p-6 relative"
+              className="w-full bg-paper border-[1.5px] border-ink rounded-[10px] p-5 relative"
             >
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl border border-line bg-accent/10 text-accent-ink">
+                  <div
+                    className={`p-2 rounded-[8px] border-[1.5px] border-ink ${
+                      isSending ? 'bg-acc text-white' : 'bg-canvas text-ink'
+                    }`}
+                  >
                     {isSending ? (
                       <ArrowUpRight className="h-5 w-5" />
                     ) : (
@@ -53,10 +57,10 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                     )}
                   </div>
                   <div>
-                    <h3 className="font-semibold text-ink text-base">
+                    <h3 className="font-bold text-ink text-base">
                       {isSending ? t.sendingFile : t.receivingFile}
                     </h3>
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-xs text-muted">
                       {isSending ? t.toPeer(transfer.peerName) : t.fromPeer(transfer.peerName)}
                     </p>
                   </div>
@@ -65,7 +69,7 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                 {isFinished && (
                   <button
                     onClick={() => onDismiss(transfer.transferId)}
-                    className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-card transition-colors duration-150 ease-beam"
+                    className="p-1.5 rounded-[8px] text-muted hover:text-ink border-[1.5px] border-transparent hover:border-ink transition-colors"
                     aria-label={t.close}
                   >
                     <X className="h-5 w-5" />
@@ -73,20 +77,18 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-card border border-line mb-5">
-                <div className="p-2.5 rounded-lg bg-elevated border border-line text-ink-muted">
-                  <FileText className="h-5 w-5" />
-                </div>
+              <div className="flex items-center gap-3 p-3 rounded-[8px] bg-canvas border-[1.5px] border-ink mb-4">
+                <FileText className="h-5 w-5 text-muted shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div
-                    className="font-medium text-ink text-sm truncate text-left"
+                    className="font-bold text-ink text-sm truncate text-left"
                     dir="ltr"
                     title={transfer.fileName}
                   >
                     {transfer.fileName}
                   </div>
                   <div
-                    className="font-mono text-xs tabular-nums text-ink-muted mt-0.5 text-left"
+                    className="font-mono text-xs tabular-nums text-muted mt-0.5 text-left"
                     dir="ltr"
                   >
                     {formatBytes(transfer.bytesTransferred)} / {formatBytes(transfer.fileSize)}
@@ -94,15 +96,15 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 mb-6">
+              <div className="space-y-2 mb-5">
                 <div className="flex justify-between items-center text-xs gap-2">
-                  <span className="text-ink-muted flex items-center gap-1.5 min-w-0">
+                  <span className="text-muted flex items-center gap-1.5 min-w-0">
                     {transfer.status === 'transferring' && (
                       <>
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                        <span className="h-2 w-2 rounded-full bg-acc shrink-0" />
                         <span className="truncate">{t.transferringAt}</span>
                         <span
-                          className="font-mono tabular-nums font-medium text-accent-ink shrink-0"
+                          className="font-mono tabular-nums font-bold text-acc shrink-0"
                           dir="ltr"
                         >
                           {formatSpeed(transfer.speed)}
@@ -111,40 +113,40 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                     )}
                     {transfer.status === 'pending' && t.connectingToPeer}
                     {transfer.status === 'completed' && (
-                      <span className="text-status-lan flex items-center gap-1">
+                      <span className="text-ok font-bold flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5" /> {t.transferComplete}
                       </span>
                     )}
                     {transfer.status === 'cancelled' && (
-                      <span className="text-status-relay flex items-center gap-1">
+                      <span className="text-warn font-bold flex items-center gap-1">
                         <XCircle className="h-3.5 w-3.5" /> {t.transferCancelled}
                       </span>
                     )}
                     {transfer.status === 'error' && (
-                      <span className="text-status-error flex items-center gap-1">
+                      <span className="text-err font-bold flex items-center gap-1">
                         <AlertCircle className="h-3.5 w-3.5" />{' '}
                         {transfer.errorMessage || t.transferError}
                       </span>
                     )}
                   </span>
                   <span
-                    className="font-mono tabular-nums font-semibold text-ink text-xs shrink-0"
+                    className="font-mono tabular-nums font-extrabold text-ink text-xs shrink-0"
                     dir="ltr"
                   >
                     {transfer.percentage}%
                   </span>
                 </div>
 
-                <div className="w-full h-2 bg-inset border border-line rounded-full overflow-hidden">
+                <div className="w-full h-3 bg-canvas border-[1.5px] border-ink rounded-[4px] overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-[width] duration-150 ease-out ${
+                    className={`h-full transition-[width] duration-150 ease-out ${
                       transfer.status === 'completed'
-                        ? 'bg-status-lan'
+                        ? 'bg-ok'
                         : transfer.status === 'error'
-                        ? 'bg-status-error'
+                        ? 'bg-err'
                         : transfer.status === 'cancelled'
-                        ? 'bg-status-relay'
-                        : 'bg-accent'
+                        ? 'bg-warn'
+                        : 'bg-acc'
                     }`}
                     style={{ width: `${Math.max(2, transfer.percentage)}%` }}
                   />
@@ -155,14 +157,14 @@ export const FileTransferModal: React.FC<FileTransferModalProps> = ({
                 {!isFinished ? (
                   <button
                     onClick={() => onCancel(transfer.transferId)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-card hover:bg-card-hover border border-line text-ink text-xs font-semibold transition-colors duration-150 ease-beam"
+                    className="w-full py-2 px-4 rounded-[8px] bg-paper bd-hover-soft border-[1.5px] border-ink text-ink text-xs font-extrabold transition-transform active:scale-95"
                   >
                     {t.cancelTransfer}
                   </button>
                 ) : (
                   <button
                     onClick={() => onDismiss(transfer.transferId)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-cta hover:bg-cta-hover text-cta-ink text-xs font-bold transition-colors duration-150 ease-beam"
+                    className="w-full py-2 px-4 rounded-[8px] bg-ink text-bg border-[1.5px] border-ink text-xs font-extrabold transition-transform active:scale-95"
                   >
                     {t.done}
                   </button>

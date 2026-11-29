@@ -4,9 +4,13 @@ directories:
   output: release
 files:
   - dist/**/*
-  - ../server/dist/**/*
-  - ../client/dist/**/*
-  - ../assets/logo.png
+extraResources:
+  - from: ../server/dist
+    to: server/dist
+  - from: ../client/dist
+    to: client/dist
+  - from: ../assets/logo.png
+    to: assets/logo.png
 win:
   target:
     - nsis

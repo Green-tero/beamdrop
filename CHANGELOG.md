@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.2] - 2026-11-29
+
+### Changed
+- **Visual design refresh:** Adopted warm parchment-and-ink theme (`#ece5d5` / `#f8f4ea` light default + `#121211` / `#1b1a18` dark toggle, `#161513` 1.5px outlines, vermilion `#ff5a1f` active accent, `#168a4a` LAN verification), animated dashed radar beam linking to the active peer, square peer tiles on the orbital stage, editorial ledger rows, and synced tokens across Web, Mobile (`mobile/src/theme.ts`), Electron (`desktop/src/main.ts`), `<BeamDropLogo />`, and `BRAND.md`.
+- **Multi-file batch transfers:** Added `multiple` file selection and multi-file drag-and-drop loops across `PeerCard`, `QuickBeamPanel`, and global drop targets so several files stream concurrently in one drop.
+
+### Fixed
+- **Mobile Expo config (`mobile/app.json`):** Restored `"plugins": ["react-native-webrtc"]` for native prebuilds.
+- **Mobile file open error handling (`mobile/src/webrtc/TransferEngine.ts`):** Moved `new File`, size lookup, and `sourceFile.open()` inside `try ... finally` (`handle?.close()`) so file access errors surface cleanly on the transfer card.
+- **Mobile concurrent signaling waiters (`mobile/src/webrtc/PeerSession.ts`):** Replaced single `onsignalingstatechange` handler assignment with queued `stableWaiters` rejected on `close()`.
+- **Mobile RTL metadata isolation (`mobile/src/components/SelfFooter.tsx`, `mobile/src/components/Header.tsx`):** Added `writingDirection: 'ltr'` to OS, browser, and room code labels inside RTL layouts.
+- **Electron packaging (`desktop/electron-builder.yml`):** Moved `server/dist`, `client/dist`, and `assets/logo.png` into `extraResources` so packaged builds resolve external resources cleanly from `process.resourcesPath`.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added

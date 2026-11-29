@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   checkBtn: {
     padding: 4,
     borderRadius: 6,
-    backgroundColor: 'rgba(232, 106, 56, 0.2)'
+    backgroundColor: 'rgba(255, 90, 31, 0.14)'
   },
   alignEnd: {
     alignItems: 'flex-end'
@@ -153,10 +153,12 @@ const styles = StyleSheet.create({
   deviceOs: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600'
+    fontWeight: '600',
+    writingDirection: 'ltr'
   },
   deviceBrowser: {
     color: COLORS.textMuted,
-    fontSize: 11
+    fontSize: 11,
+    writingDirection: 'ltr'
   }
 });

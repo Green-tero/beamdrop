@@ -94,74 +94,74 @@ export const PairView: React.FC<PairViewProps> = ({ roomCode, onSelectRoom }) =>
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div className="lg:col-span-7 bg-elevated border border-line rounded-2xl p-6 flex flex-col justify-between gap-5">
+    <div className="bg-paper border-[1.5px] border-ink rounded-[10px] p-6 sm:p-7 max-w-[820px] grid grid-cols-1 md:grid-cols-[auto_1fr] gap-7 items-center">
+      <div className="flex flex-col items-center text-center">
+        <QrCodeCard value={inviteUrl} size={184} />
+        <p className="text-xs text-muted mt-3 max-w-[210px]">{t.scanQrHint}</p>
+      </div>
+
+      <div className="min-w-0 flex flex-col gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-accent/10 border border-accent/25 text-accent-ink">
-              <Link2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-ink">{t.pairRoomTitle}</h2>
-              <p className="text-xs text-ink-muted" dir={roomCode ? 'ltr' : undefined}>
-                {roomCode ? t.roomLabel(roomCode) : t.roomLocal}
-              </p>
-            </div>
+          <div className="flex items-center gap-2 mb-1">
+            <Link2 className="h-4 w-4 text-acc" />
+            <h2 className="text-[20px] font-bold tracking-tight text-ink">{t.pairRoomTitle}</h2>
+          </div>
+          <div className="text-xs text-muted" dir={roomCode ? 'ltr' : undefined}>
+            {roomCode ? t.roomLabel(roomCode) : t.roomLocal}
           </div>
 
-          <p className="text-xs text-ink-muted leading-relaxed mb-5">{t.pairRoomDesc}</p>
-
           {roomCode && (
-            <div className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-card border border-accent/35 mb-5">
-              <span
-                className="font-mono tabular-nums text-base font-bold tracking-widest text-accent-ink"
-                dir="ltr"
-              >
-                {roomCode}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyInvite}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated hover:bg-card-hover border border-line text-ink text-xs font-medium transition-colors duration-150 ease-beam"
-              >
-                {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedLink ? t.inviteCopied : t.copyInviteLink}</span>
-              </button>
+            <div
+              className="mt-2 font-mono tabular-nums text-[32px] sm:text-[36px] font-extrabold tracking-[4px] text-acc leading-none"
+              dir="ltr"
+            >
+              {roomCode}
             </div>
           )}
-
-          <form onSubmit={handleJoin} className="space-y-3">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={inputCode}
-                onChange={(e) => {
-                  setInputCode(e.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder={t.roomCodePlaceholder}
-                maxLength={24}
-                dir="ltr"
-                className="flex-1 bg-inset border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle font-mono focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-cta hover:bg-cta-hover text-cta-ink text-xs font-bold transition-colors duration-150 ease-beam"
-              >
-                {t.joinRoom}
-              </button>
-            </div>
-            {error && <p className="text-xs text-status-error">{error}</p>}
-          </form>
         </div>
 
-        <div className="pt-4 border-t border-line flex flex-wrap items-center gap-2">
+        <p className="text-xs text-muted leading-relaxed">{t.pairRoomDesc}</p>
+
+        <form onSubmit={handleJoin} className="space-y-2">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={inputCode}
+              onChange={(e) => {
+                setInputCode(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder={t.roomCodePlaceholder}
+              maxLength={24}
+              dir="ltr"
+              className="flex-1 min-w-0 bg-canvas border-[1.5px] border-ink rounded-[8px] px-3.5 py-2 text-sm text-ink placeholder:text-muted font-mono focus:outline-none focus:border-acc"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-[8px] bg-acc text-white border-[1.5px] border-ink text-xs font-extrabold transition-transform active:scale-95"
+            >
+              {t.joinRoom}
+            </button>
+          </div>
+          {error && <p className="text-xs font-bold text-err">{error}</p>}
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t-[1.5px] border-dashed bd-soft-border">
+          <button
+            type="button"
+            onClick={handleCopyInvite}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-paper bd-hover-soft border-[1.5px] border-ink text-ink text-xs font-extrabold transition-transform active:scale-95"
+          >
+            {copiedLink ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copiedLink ? t.inviteCopied : t.copyInviteLink}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleCreate}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-card hover:bg-card-hover border border-line text-ink text-xs font-medium transition-colors duration-150 ease-beam"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-ink text-bg border-[1.5px] border-ink text-xs font-extrabold transition-transform active:scale-95"
           >
-            <Plus className="h-3.5 w-3.5 text-accent-ink" />
+            <Plus className="h-3.5 w-3.5" />
             <span>{t.createRoom}</span>
           </button>
 
@@ -169,23 +169,12 @@ export const PairView: React.FC<PairViewProps> = ({ roomCode, onSelectRoom }) =>
             <button
               type="button"
               onClick={handleLeave}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-card hover:bg-card-hover border border-line text-ink-muted hover:text-ink text-xs font-medium transition-colors duration-150 ease-beam"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-canvas bd-hover-soft border-[1.5px] border-ink text-muted hover:text-ink text-xs font-bold transition-transform active:scale-95"
             >
               <Wifi className="h-3.5 w-3.5" />
               <span>{t.leaveRoom}</span>
             </button>
           )}
-        </div>
-      </div>
-
-      <div className="lg:col-span-5 bg-elevated border border-line rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-        <QrCodeCard value={inviteUrl} size={172} />
-        <p className="text-xs text-ink-muted mt-4 max-w-xs">{t.scanQrHint}</p>
-        <div
-          className="mt-2 px-3 py-1.5 rounded-lg bg-inset border border-line font-mono text-[11px] text-accent-ink max-w-full truncate"
-          dir="ltr"
-        >
-          {inviteUrl}
         </div>
       </div>
     </div>

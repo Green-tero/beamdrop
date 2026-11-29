@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     height: 210,
     borderRadius: 105,
     borderWidth: 1,
-    borderColor: COLORS.border
+    borderColor: COLORS.borderLight
   },
   ringMid: {
     position: 'absolute',
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     height: 148,
     borderRadius: 74,
     borderWidth: 1,
-    borderColor: 'rgba(58, 58, 64, 0.7)'
+    borderColor: 'rgba(22, 21, 19, 0.16)'
   },
   ringInner: {
     position: 'absolute',
@@ -135,21 +135,21 @@ const styles = StyleSheet.create({
     height: 86,
     borderRadius: 43,
     borderWidth: 1,
-    borderColor: 'rgba(58, 58, 64, 0.55)'
+    borderColor: 'rgba(22, 21, 19, 0.14)'
   },
   crossHairH: {
     position: 'absolute',
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: 'rgba(58, 58, 64, 0.35)'
+    backgroundColor: 'rgba(22, 21, 19, 0.1)'
   },
   crossHairV: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: 'rgba(58, 58, 64, 0.35)'
+    backgroundColor: 'rgba(22, 21, 19, 0.1)'
   },
   centerHub: {
     alignItems: 'center',

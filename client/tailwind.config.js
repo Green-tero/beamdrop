@@ -5,36 +5,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: 'rgb(var(--bg-canvas) / <alpha-value>)',
-        elevated: 'rgb(var(--bg-elevated) / <alpha-value>)',
-        card: {
-          DEFAULT: 'rgb(var(--bg-card) / <alpha-value>)',
-          hover: 'rgb(var(--bg-card-hover) / <alpha-value>)'
-        },
-        inset: 'rgb(var(--bg-inset) / <alpha-value>)',
-        line: {
-          DEFAULT: 'rgb(var(--border-line) / <alpha-value>)',
-          strong: 'rgb(var(--border-line-strong) / <alpha-value>)'
-        },
-        ink: {
-          DEFAULT: 'rgb(var(--text-ink) / <alpha-value>)',
-          muted: 'rgb(var(--text-ink-muted) / <alpha-value>)',
-          subtle: 'rgb(var(--text-ink-subtle) / <alpha-value>)'
-        },
-        cta: {
-          DEFAULT: 'rgb(var(--cta-bg) / <alpha-value>)',
-          hover: 'rgb(var(--cta-hover) / <alpha-value>)',
-          ink: 'rgb(var(--cta-ink) / <alpha-value>)'
-        },
-        accent: {
-          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
-          ink: 'rgb(var(--accent-ink) / <alpha-value>)'
-        },
-        status: {
-          lan: '#34d399',
-          relay: '#f59e0b',
-          error: '#f87171'
-        }
+        canvas: 'rgb(var(--bd-bg) / <alpha-value>)',
+        bg: 'rgb(var(--bd-bg) / <alpha-value>)',
+        paper: 'rgb(var(--bd-paper) / <alpha-value>)',
+        ink: 'rgb(var(--bd-ink) / <alpha-value>)',
+        muted: 'rgb(var(--bd-muted) / <alpha-value>)',
+        acc: 'rgb(var(--bd-acc) / <alpha-value>)',
+        ok: 'rgb(var(--bd-ok) / <alpha-value>)',
+        err: 'rgb(var(--bd-err) / <alpha-value>)',
+        warn: 'rgb(var(--bd-warn) / <alpha-value>)'
       },
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
@@ -51,11 +30,11 @@ export default {
       keyframes: {
         radarSweep: {
           '0%': { transform: 'scale(0.92)', opacity: '0.75' },
-          '100%': { transform: 'scale(1.6)', opacity: '0' }
+          '100%': { transform: 'scale(1.55)', opacity: '0' }
         },
         fadeIn: {
-          '0%': { opacity: '0', transform: 'scale(0.98)' },
-          '100%': { opacity: '1', transform: 'scale(1)' }
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' }
         }
       }
     }
