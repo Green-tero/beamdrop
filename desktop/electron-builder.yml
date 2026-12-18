@@ -1,12 +1,14 @@
 appId: dev.greentero.beamdrop
 productName: BeamDrop
+electronVersion: "35.7.5"
 directories:
   output: release
 files:
   - dist/**/*
+  - "!dist/server.cjs"
 extraResources:
-  - from: ../server/dist
-    to: server/dist
+  - from: dist/server.cjs
+    to: server.cjs
   - from: ../client/dist
     to: client/dist
   - from: ../assets/logo.png

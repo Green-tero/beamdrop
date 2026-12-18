@@ -5,6 +5,7 @@ import {
   createFileMetadata,
   decodeBinaryFrame,
   encodeBinaryFrame,
+  generateId,
   type ControlMessage
 } from './protocol';
 import type { PeerSession } from './PeerSession';
@@ -166,7 +167,7 @@ export class TransferEngine {
     await session.ensureDataChannel();
     const sent = session.sendControl({
       type: 'text',
-      id: crypto.randomUUID(),
+      id: generateId(),
       text,
       senderName: selfName,
       timestamp: Date.now()

@@ -192,6 +192,13 @@ export class TransferEngine {
       } catch {
         // Ignore already-closed handle
       }
+      if (file.uri.includes('/DocumentPicker/')) {
+        try {
+          new File(file.uri).delete();
+        } catch {
+          // Ignore cache cleanup errors
+        }
+      }
     }
   }
 

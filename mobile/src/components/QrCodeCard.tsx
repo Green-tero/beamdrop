@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { encode } from 'uqr';
-import { COLORS } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface QrCodeCardProps {
   value: string;
@@ -10,6 +10,7 @@ interface QrCodeCardProps {
 }
 
 export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => {
+  const { colors } = useTheme();
   const { modules, count } = useMemo(() => {
     const res = encode(value, { ecc: 'M', border: 2 });
     return {
@@ -31,7 +32,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ value, size = 172 }) => 
   }, [modules, count]);
 
   return (
-    <View style={styles.frame}>
+    <View style={[styles.frame, { borderColor: colors.border }]}>
       <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`}>
         <Rect width={count} height={count} fill="#ffffff" />
         {rects}
@@ -45,7 +46,6 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 10,
     backgroundColor: '#ffffff',
-    borderWidth: 1.5,
-    borderColor: COLORS.border
+    borderWidth: 1.5
   }
 });

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Link2, Sparkles, Wifi, X } from 'lucide-react-native';
 import { useI18n } from '../i18n';
-import { COLORS } from '../theme';
+import { type ThemeColors } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface SettingsModalProps {
   visible: boolean;
@@ -30,6 +31,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose
 }) => {
   const { t, isRTL } = useI18n();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [urlInput, setUrlInput] = useState(serverUrl);
   const [roomInput, setRoomInput] = useState(roomCode ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +68,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <View style={[styles.headerRow, isRTL && styles.rowReverse]}>
             <View style={[styles.titleGroup, isRTL && styles.rowReverse]}>
               <View style={styles.iconBox}>
-                <Link2 size={18} color={COLORS.accentInk} />
+                <Link2 size={18} color={colors.accentInk} />
               </View>
               <Text style={styles.title}>{t.settingsTitle}</Text>
             </View>
             <TouchableOpacity onPress={onClose}>
-              <X size={20} color={COLORS.textSecondary} />
+              <X size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -98,7 +101,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               if (error) setError(null);
             }}
             placeholder={t.roomCodePlaceholder}
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={colors.textMuted}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={24}
@@ -110,7 +113,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               style={styles.quickBtn}
               onPress={() => setRoomInput(generateCode())}
             >
-              <Sparkles size={13} color={COLORS.accentInk} />
+              <Sparkles size={13} color={colors.accentInk} />
               <Text style={styles.quickText}>{t.createRoom}</Text>
             </TouchableOpacity>
 
@@ -118,7 +121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               style={styles.quickBtn}
               onPress={() => setRoomInput('')}
             >
-              <Wifi size={13} color={COLORS.textSecondary} />
+              <Wifi size={13} color={colors.textSecondary} />
               <Text style={styles.quickText}>{t.leaveRoom}</Text>
             </TouchableOpacity>
           </View>
@@ -139,126 +142,129 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.68)',
-    justifyContent: 'center',
-    padding: 16
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 22,
-    padding: 18
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16
-  },
-  rowReverse: {
-    flexDirection: 'row-reverse'
-  },
-  titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 90, 31, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  title: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '700'
-  },
-  label: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 6
-  },
-  textRight: {
-    textAlign: 'right'
-  },
-  input: {
-    backgroundColor: COLORS.inset,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: COLORS.textPrimary,
-    fontSize: 13,
-    fontFamily: 'monospace'
-  },
-  hint: {
-    color: COLORS.textMuted,
-    fontSize: 11,
-    marginTop: 5
-  },
-  quickRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10
-  },
-  quickBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border
-  },
-  quickText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  error: {
-    color: COLORS.rose,
-    fontSize: 12,
-    marginTop: 10
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 18
-  },
-  cancelBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border
-  },
-  cancelText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  saveBtn: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.cta,
-    alignItems: 'center'
-  },
-  saveText: {
-    color: COLORS.ctaInk,
-    fontSize: 12,
-    fontWeight: '700'
-  }
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.62)',
+      justifyContent: 'center',
+      padding: 16
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 14,
+      padding: 18
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 16
+    },
+    rowReverse: {
+      flexDirection: 'row-reverse'
+    },
+    titleGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10
+    },
+    iconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 8,
+      backgroundColor: 'rgba(255, 90, 31, 0.12)',
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    title: {
+      color: colors.textPrimary,
+      fontSize: 15,
+      fontWeight: '700'
+    },
+    label: {
+      color: colors.textPrimary,
+      fontSize: 12,
+      fontWeight: '600',
+      marginBottom: 6
+    },
+    textRight: {
+      textAlign: 'right'
+    },
+    input: {
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      color: colors.textPrimary,
+      fontSize: 13,
+      fontFamily: 'monospace'
+    },
+    hint: {
+      color: colors.textMuted,
+      fontSize: 11,
+      marginTop: 5
+    },
+    quickRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 10
+    },
+    quickBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    quickText: {
+      color: colors.textPrimary,
+      fontSize: 12,
+      fontWeight: '600'
+    },
+    error: {
+      color: colors.rose,
+      fontSize: 12,
+      marginTop: 10
+    },
+    footerRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 18
+    },
+    cancelBtn: {
+      paddingHorizontal: 16,
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    cancelText: {
+      color: colors.textPrimary,
+      fontSize: 12,
+      fontWeight: '700'
+    },
+    saveBtn: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.accent,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      alignItems: 'center'
+    },
+    saveText: {
+      color: '#ffffff',
+      fontSize: 12,
+      fontWeight: '800'
+    }
+  });

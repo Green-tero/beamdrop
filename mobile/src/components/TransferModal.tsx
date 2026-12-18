@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Sharing from 'expo-sharing';
@@ -15,7 +15,8 @@ import {
 import type { FileTransferProgress } from '../types';
 import { formatBytes, formatSpeed } from '../webrtc/protocol';
 import { useI18n } from '../i18n';
-import { COLORS } from '../theme';
+import { type ThemeColors } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface TransferModalProps {
   transfers: FileTransferProgress[];
@@ -32,6 +33,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   onDismiss
 }) => {
   const { t, isRTL } = useI18n();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   if (transfers.length === 0) return null;
 
@@ -60,12 +63,12 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               RING_CIRCUMFERENCE - (RING_CIRCUMFERENCE * transfer.percentage) / 100;
             const ringColor =
               transfer.status === 'completed'
-                ? COLORS.emerald
+                ? colors.emerald
                 : transfer.status === 'error'
-                ? COLORS.rose
+                ? colors.rose
                 : transfer.status === 'cancelled'
-                ? COLORS.amber
-                : COLORS.accent;
+                ? colors.amber
+                : colors.accent;
 
             return (
               <View key={transfer.transferId} style={styles.card}>
@@ -73,9 +76,9 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   <View style={[styles.titleGroup, isRTL && styles.rowReverse]}>
                     <View style={styles.dirIcon}>
                       {isSending ? (
-                        <ArrowUpRight size={18} color={COLORS.accentInk} />
+                        <ArrowUpRight size={18} color={colors.accentInk} />
                       ) : (
-                        <ArrowDownLeft size={18} color={COLORS.accentInk} />
+                        <ArrowDownLeft size={18} color={colors.accentInk} />
                       )}
                     </View>
                     <View>
@@ -90,7 +93,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                   {isFinished && (
                     <TouchableOpacity onPress={() => onDismiss(transfer.transferId)}>
-                      <X size={20} color={COLORS.textSecondary} />
+                      <X size={20} color={colors.textSecondary} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -102,7 +105,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                         cx={58}
                         cy={58}
                         r={RING_RADIUS}
-                        stroke={COLORS.border}
+                        stroke={colors.soft}
                         strokeWidth={7}
                         fill="none"
                       />
@@ -126,7 +129,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 </View>
 
                 <View style={styles.fileBox}>
-                  <FileText size={20} color={COLORS.textSecondary} />
+                  <FileText size={20} color={colors.textSecondary} />
                   <View style={styles.fileMeta}>
                     <Text style={styles.fileName} numberOfLines={1}>
                       {transfer.fileName}
@@ -143,7 +146,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   </View>
                   <View style={styles.statTile}>
                     <Text style={styles.statLabel}>{t.speedLabel}</Text>
-                    <Text style={[styles.statValue, { color: COLORS.accentInk }]} numberOfLines={1}>
+                    <Text style={[styles.statValue, { color: colors.accentInk }]} numberOfLines={1}>
                       {formatSpeed(transfer.speed)}
                     </Text>
                   </View>
@@ -151,13 +154,13 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     <Text style={styles.statLabel}>{t.statusLabel}</Text>
                     <View style={styles.statusInline}>
                       {transfer.status === 'completed' && (
-                        <CheckCircle2 size={12} color={COLORS.emerald} />
+                        <CheckCircle2 size={12} color={colors.emerald} />
                       )}
                       {transfer.status === 'cancelled' && (
-                        <XCircle size={12} color={COLORS.amber} />
+                        <XCircle size={12} color={colors.amber} />
                       )}
                       {transfer.status === 'error' && (
-                        <AlertCircle size={12} color={COLORS.rose} />
+                        <AlertCircle size={12} color={colors.rose} />
                       )}
                       <Text style={styles.statusInlineText} numberOfLines={1}>
                         {transfer.status === 'completed'
@@ -188,7 +191,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                         style={styles.shareBtn}
                         onPress={() => handleShareFile(transfer.savedUri!)}
                       >
-                        <Share2 size={14} color={COLORS.accentInk} />
+                        <Share2 size={14} color={colors.accentInk} />
                         <Text style={styles.shareBtnText}>{t.shareOrSave}</Text>
                       </TouchableOpacity>
                     )}
@@ -209,185 +212,186 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    justifyContent: 'center',
-    padding: 16
-  },
-  scroll: {
-    maxHeight: '88%'
-  },
-  scrollContent: {
-    gap: 12
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 22,
-    padding: 18
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10
-  },
-  rowReverse: {
-    flexDirection: 'row-reverse'
-  },
-  titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10
-  },
-  dirIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  title: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '700'
-  },
-  subtitle: {
-    color: COLORS.textSecondary,
-    fontSize: 12
-  },
-  ringWrap: {
-    alignItems: 'center',
-    marginVertical: 10
-  },
-  ringBox: {
-    width: 116,
-    height: 116,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  ringCenter: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  pct: {
-    color: COLORS.textPrimary,
-    fontSize: 20,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-    fontVariant: ['tabular-nums'],
-    writingDirection: 'ltr'
-  },
-  fileBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 11,
-    marginBottom: 10
-  },
-  fileMeta: {
-    flex: 1
-  },
-  fileName: {
-    color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
-    writingDirection: 'ltr',
-    textAlign: 'left'
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16
-  },
-  statTile: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 10
-  },
-  statLabel: {
-    color: COLORS.textMuted,
-    fontSize: 10,
-    marginBottom: 3
-  },
-  statValue: {
-    color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-    fontVariant: ['tabular-nums'],
-    writingDirection: 'ltr',
-    textAlign: 'left'
-  },
-  statusInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4
-  },
-  statusInlineText: {
-    color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: '600',
-    flex: 1
-  },
-  cancelBtn: {
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center'
-  },
-  cancelBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  doneRow: {
-    flexDirection: 'row',
-    gap: 8
-  },
-  shareBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight
-  },
-  shareBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  doneBtn: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.cta,
-    alignItems: 'center'
-  },
-  doneBtnText: {
-    color: COLORS.ctaInk,
-    fontSize: 12,
-    fontWeight: '700'
-  }
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.65)',
+      justifyContent: 'center',
+      padding: 16
+    },
+    scroll: {
+      maxHeight: '88%'
+    },
+    scrollContent: {
+      gap: 12
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 14,
+      padding: 18
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 10
+    },
+    rowReverse: {
+      flexDirection: 'row-reverse'
+    },
+    titleGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10
+    },
+    dirIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 8,
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    title: {
+      color: colors.textPrimary,
+      fontSize: 15,
+      fontWeight: '700'
+    },
+    subtitle: {
+      color: colors.textSecondary,
+      fontSize: 12
+    },
+    ringWrap: {
+      alignItems: 'center',
+      marginVertical: 10
+    },
+    ringBox: {
+      width: 116,
+      height: 116,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    ringCenter: {
+      position: 'absolute',
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    pct: {
+      color: colors.textPrimary,
+      fontSize: 20,
+      fontWeight: '700',
+      fontFamily: 'monospace',
+      fontVariant: ['tabular-nums'],
+      writingDirection: 'ltr'
+    },
+    fileBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 10,
+      padding: 11,
+      marginBottom: 10
+    },
+    fileMeta: {
+      flex: 1
+    },
+    fileName: {
+      color: colors.textPrimary,
+      fontSize: 13,
+      fontWeight: '600',
+      writingDirection: 'ltr',
+      textAlign: 'left'
+    },
+    statsGrid: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 16
+    },
+    statTile: {
+      flex: 1,
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 10,
+      padding: 10
+    },
+    statLabel: {
+      color: colors.textMuted,
+      fontSize: 10,
+      marginBottom: 3
+    },
+    statValue: {
+      color: colors.textPrimary,
+      fontSize: 11,
+      fontWeight: '700',
+      fontFamily: 'monospace',
+      fontVariant: ['tabular-nums'],
+      writingDirection: 'ltr',
+      textAlign: 'left'
+    },
+    statusInline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4
+    },
+    statusInlineText: {
+      color: colors.textPrimary,
+      fontSize: 11,
+      fontWeight: '600',
+      flex: 1
+    },
+    cancelBtn: {
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      alignItems: 'center'
+    },
+    cancelBtnText: {
+      color: colors.textPrimary,
+      fontSize: 12,
+      fontWeight: '700'
+    },
+    doneRow: {
+      flexDirection: 'row',
+      gap: 8
+    },
+    shareBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    shareBtnText: {
+      color: colors.textPrimary,
+      fontSize: 12,
+      fontWeight: '700'
+    },
+    doneBtn: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.cta,
+      alignItems: 'center'
+    },
+    doneBtnText: {
+      color: colors.ctaInk,
+      fontSize: 12,
+      fontWeight: '800'
+    }
+  });

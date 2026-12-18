@@ -1,17 +1,20 @@
 {
   "name": "@beamdrop/desktop",
-  "version": "0.3.2",
+  "version": "0.3.3",
+  "description": "BeamDrop peer-to-peer local file and text sharing desktop app",
+  "author": "Green-tero",
   "private": true,
   "main": "dist/main.js",
   "scripts": {
-    "dev": "tsc && electron .",
-    "build": "tsc",
+    "dev": "npm run build && electron .",
+    "build": "tsc && node -e \"require('esbuild').buildSync({entryPoints:['../server/src/index.ts'],bundle:true,platform:'node',format:'cjs',outfile:'dist/server.cjs'})\"",
     "typecheck": "tsc --noEmit",
     "pack:win": "npm run build && electron-builder --win"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
-    "electron": "^35.1.5",
+    "electron": "35.7.5",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.6.3"
   }
 }

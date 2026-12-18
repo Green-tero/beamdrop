@@ -27,11 +27,11 @@ BeamDrop was born out of that frustration. Open it on two devices on the same Wi
 - **Direct P2P transfers:** Files and clipboard snippets travel directly over DTLS-encrypted WebRTC data channels (`RTCDataChannel`).
 - **Streaming disk writes (no RAM OOM):** Incoming transfers stream directly to disk via the File System Access API (`showSaveFilePicker`) or Origin Private File System (OPFS) so multi-gigabyte files keep browser memory flat.
 - **64KB framed chunking with backpressure:** Files are sliced into 64KB binary frames (`transferId`, `chunkIndex`, `offset`, payload) and throttled against `bufferedAmountLowThreshold` (512KB ceiling).
-- **Orbital radar, Quick Beam dropzone & QR pairing:** Spatial device discovery, circular SVG transfer ring with tabular counters, session activity log, and scannable `?room=CODE` QR tickets to pair phones across networks or VPNs.
+- **Orbital radar, Quick Beam dropzone & QR pairing:** Spatial device discovery with an animated active link, multi-file batch transfers, session transfer ledger, and scannable `?room=CODE` QR tickets to pair phones across networks or VPNs.
 - **Polite Peer glare handling & DTLS verification:** Resolves simultaneous WebRTC offer collisions cleanly and displays connection path (`Direct LAN` / `Relay`) plus a 4-character DTLS security fingerprint code.
-- **Windows desktop app (`desktop/`):** Electron shell with an embedded local signaling server, system tray minimize-to-background, and automatic LAN URL detection for instant phone QR pairing.
-- **Native mobile companion (`mobile/`):** Expo + React Native app using `react-native-webrtc` with full wire protocol parity and streaming disk I/O with the web and desktop clients.
-- **Bilingual UI (English & فارسی):** Automatic `dir="rtl"` / `dir="ltr"` switching and saved language preference.
+- **Windows desktop app (`desktop/`):** Electron shell with an embedded local signaling server, theme-synced Windows `titleBarOverlay`, system tray minimize-to-background, and automatic LAN URL detection for instant phone QR pairing.
+- **Native mobile companion (`mobile/`):** Expo + React Native app using `react-native-webrtc` with multi-file batch transfers, streaming disk I/O, automatic temporary cache cleanup, and light/dark theme switching.
+- **Bilingual UI (English & فارسی) & Light/Dark themes:** Automatic `dir="rtl"` / `dir="ltr"` switching plus warm parchment light and deep ink dark themes across web, desktop, and mobile.
 - **Subtle audio chimes:** Native Web Audio API synthesized chimes on completion and incoming messages (zero audio assets).
 
 ---

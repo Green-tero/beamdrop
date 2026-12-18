@@ -11,8 +11,10 @@ import { generateAlias } from './utils/names.js';
 import { parseUserAgent } from './utils/ua.js';
 import { parseClientMessage, RateLimiter } from './utils/validation.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const baseDir =
+  typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
 
 export function getIceServers(env: NodeJS.ProcessEnv = process.env): IceServerConfig[] {
   const iceServers: IceServerConfig[] = [
@@ -46,7 +48,9 @@ export function createSignalingServer() {
     res.json({ iceServers: getIceServers() });
   });
 
-  const clientDistPath = path.resolve(__dirname, '../../client/dist');
+  const clientDistPath = process.env.BEAMDROP_CLIENT_DIST
+    ? path.resolve(process.env.BEAMDROP_CLIENT_DIST)
+    : path.resolve(baseDir, '../../client/dist');
   app.use(express.static(clientDistPath));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/') || req.path === '/ws') {
@@ -62,7 +66,7 @@ export function createSignalingServer() {
   const wss = new WebSocketServer({
     server,
     path: '/ws',
-    maxPayload: 64 * 1024
+    maxPayload: 256 * 1024
   });
 
   wss.on('connection', (ws: ExtendedWebSocket, req) => {

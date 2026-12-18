@@ -34,7 +34,8 @@ import { SettingsModal } from './components/SettingsModal';
 import { useSignaling } from './hooks/useSignaling';
 import { useWebRTC } from './hooks/useWebRTC';
 import { I18nProvider, useI18n } from './i18n';
-import { COLORS } from './theme';
+import { type ThemeColors } from './theme';
+import { ThemeProvider, useTheme } from './themeContext';
 import { formatBytes } from './webrtc/protocol';
 import type { FileTransferProgress, Peer } from './types';
 
@@ -45,6 +46,8 @@ const BOTTOM_INSET = Platform.OS === 'ios' ? 16 : 10;
 
 const BeamDropMobileScreen: React.FC = () => {
   const { t, isRTL } = useI18n();
+  const { theme, colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [activeTab, setActiveTab] = useState<MobileTab>('radar');
   const [targetTextPeer, setTargetTextPeer] = useState<Peer | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -98,19 +101,22 @@ const BeamDropMobileScreen: React.FC = () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
-        multiple: false
+        multiple: true
       });
       if (result.canceled || !result.assets || result.assets.length === 0) {
         return;
       }
 
-      const asset = result.assets[0];
-      await sendFile(peer, {
-        uri: asset.uri,
-        name: asset.name,
-        size: asset.size ?? 0,
-        mimeType: asset.mimeType ?? undefined
-      });
+      await Promise.all(
+        result.assets.map((asset) =>
+          sendFile(peer, {
+            uri: asset.uri,
+            name: asset.name,
+            size: asset.size ?? 0,
+            mimeType: asset.mimeType ?? undefined
+          })
+        )
+      );
     } catch {
       // Ignore document picker cancellation
     }
@@ -138,7 +144,10 @@ const BeamDropMobileScreen: React.FC = () => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.bg} />
+      <StatusBar
+        barStyle={theme === 'light' ? 'dark-content' : 'light-content'}
+        backgroundColor={colors.bg}
+      />
 
       <Header
         connected={connected}
@@ -177,7 +186,7 @@ const BeamDropMobileScreen: React.FC = () => {
                     onPress={() => setSettingsOpen(true)}
                     activeOpacity={0.8}
                   >
-                    <Settings size={14} color={COLORS.accentInk} />
+                    <Settings size={14} color={colors.accentInk} />
                     <Text style={styles.serverHintText}>{t.configureServerBtn}</Text>
                   </TouchableOpacity>
                 )}
@@ -203,19 +212,19 @@ const BeamDropMobileScreen: React.FC = () => {
               </View>
               <View style={styles.statCard}>
                 <Text style={styles.statLabel}>{t.statVolume}</Text>
-                <Text style={[styles.statVal, { color: COLORS.accentInk }]}>
+                <Text style={[styles.statVal, { color: colors.accentInk }]}>
                   {formatBytes(totalVolume)}
                 </Text>
               </View>
               <View style={styles.statCard}>
                 <Text style={styles.statLabel}>{t.statActive}</Text>
-                <Text style={[styles.statVal, { color: COLORS.emerald }]}>{activeCount}</Text>
+                <Text style={[styles.statVal, { color: colors.emerald }]}>{activeCount}</Text>
               </View>
             </View>
 
             {history.length === 0 ? (
               <View style={styles.emptyCard}>
-                <FileText size={26} color={COLORS.textMuted} />
+                <FileText size={26} color={colors.textMuted} />
                 <Text style={styles.emptyCardTitle}>{t.noActivityYet}</Text>
                 <Text style={styles.emptyCardHint}>{t.noActivityHint}</Text>
               </View>
@@ -228,9 +237,9 @@ const BeamDropMobileScreen: React.FC = () => {
                       <View style={[styles.historyLeft, isRTL && styles.rowReverse]}>
                         <View style={styles.historyIcon}>
                           {isSending ? (
-                            <ArrowUpRight size={16} color={COLORS.accentInk} />
+                            <ArrowUpRight size={16} color={colors.accentInk} />
                           ) : (
-                            <ArrowDownLeft size={16} color={COLORS.accentInk} />
+                            <ArrowDownLeft size={16} color={colors.accentInk} />
                           )}
                         </View>
                         <View style={styles.historyMeta}>
@@ -248,10 +257,10 @@ const BeamDropMobileScreen: React.FC = () => {
                     <View style={[styles.historyBottom, isRTL && styles.rowReverse]}>
                       <View style={styles.statusInline}>
                         {item.status === 'completed' && (
-                          <CheckCircle2 size={13} color={COLORS.emerald} />
+                          <CheckCircle2 size={13} color={colors.emerald} />
                         )}
                         {item.status === 'cancelled' && (
-                          <XCircle size={13} color={COLORS.amber} />
+                          <XCircle size={13} color={colors.amber} />
                         )}
                         <Text style={styles.historyStatus}>
                           {item.status === 'completed'
@@ -267,7 +276,7 @@ const BeamDropMobileScreen: React.FC = () => {
                           style={styles.inlineShareBtn}
                           onPress={() => handleShareSavedFile(item.savedUri!)}
                         >
-                          <Share2 size={12} color={COLORS.accentInk} />
+                          <Share2 size={12} color={colors.accentInk} />
                           <Text style={styles.inlineShareText}>{t.shareOrSave}</Text>
                         </TouchableOpacity>
                       )}
@@ -294,7 +303,7 @@ const BeamDropMobileScreen: React.FC = () => {
                 onPress={() => setSettingsOpen(true)}
                 activeOpacity={0.8}
               >
-                <Settings size={14} color={COLORS.ctaInk} />
+                <Settings size={14} color="#ffffff" />
                 <Text style={styles.pairSettingsText}>{t.editConnection}</Text>
               </TouchableOpacity>
             </View>
@@ -310,7 +319,7 @@ const BeamDropMobileScreen: React.FC = () => {
           onPress={() => setActiveTab('radar')}
           activeOpacity={0.8}
         >
-          <Radio size={15} color={activeTab === 'radar' ? COLORS.ctaInk : COLORS.textSecondary} />
+          <Radio size={15} color={activeTab === 'radar' ? colors.ctaInk : colors.textSecondary} />
           <Text style={[styles.navText, activeTab === 'radar' && styles.navTextActive]}>
             {t.tabRadar}
           </Text>
@@ -323,7 +332,7 @@ const BeamDropMobileScreen: React.FC = () => {
         >
           <ArrowLeftRight
             size={15}
-            color={activeTab === 'activity' ? COLORS.ctaInk : COLORS.textSecondary}
+            color={activeTab === 'activity' ? colors.ctaInk : colors.textSecondary}
           />
           <Text style={[styles.navText, activeTab === 'activity' && styles.navTextActive]}>
             {t.tabActivity}
@@ -335,7 +344,7 @@ const BeamDropMobileScreen: React.FC = () => {
           onPress={() => setActiveTab('pair')}
           activeOpacity={0.8}
         >
-          <QrCode size={15} color={activeTab === 'pair' ? COLORS.ctaInk : COLORS.textSecondary} />
+          <QrCode size={15} color={activeTab === 'pair' ? colors.ctaInk : colors.textSecondary} />
           <Text style={[styles.navText, activeTab === 'pair' && styles.navTextActive]}>
             {t.tabPair}
           </Text>
@@ -369,281 +378,286 @@ const BeamDropMobileScreen: React.FC = () => {
 
 export function App(): React.ReactElement {
   return (
-    <I18nProvider>
-      <BeamDropMobileScreen />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <BeamDropMobileScreen />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-    paddingTop: TOP_INSET,
-    paddingBottom: BOTTOM_INSET
-  },
-  main: {
-    flex: 1,
-    paddingHorizontal: 16
-  },
-  listContent: {
-    paddingTop: 6,
-    paddingBottom: 16
-  },
-  listHeader: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 12
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 18
-  },
-  emptyTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'center'
-  },
-  emptyDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 19,
-    marginTop: 6
-  },
-  serverHintBtn: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border
-  },
-  rowReverse: {
-    flexDirection: 'row-reverse'
-  },
-  serverHintText: {
-    color: COLORS.accentInk,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 12
-  },
-  statLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 11
-  },
-  statVal: {
-    color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-    fontVariant: ['tabular-nums'],
-    marginTop: 4,
-    writingDirection: 'ltr'
-  },
-  emptyCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 18,
-    padding: 28,
-    alignItems: 'center'
-  },
-  emptyCardTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 10
-  },
-  emptyCardHint: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 4
-  },
-  historyRow: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10,
-    gap: 10
-  },
-  historyTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10
-  },
-  historyLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1
-  },
-  historyIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  historyMeta: {
-    flex: 1
-  },
-  historyFile: {
-    color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
-    writingDirection: 'ltr',
-    textAlign: 'left'
-  },
-  historyPeer: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    marginTop: 2
-  },
-  historyBytes: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontFamily: 'monospace',
-    fontVariant: ['tabular-nums'],
-    writingDirection: 'ltr'
-  },
-  historyBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  },
-  statusInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5
-  },
-  historyStatus: {
-    color: COLORS.textSecondary,
-    fontSize: 11
-  },
-  inlineShareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight
-  },
-  inlineShareText: {
-    color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: '600'
-  },
-  pairScroll: {
-    paddingTop: 12,
-    paddingBottom: 20
-  },
-  pairCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 22,
-    padding: 24,
-    alignItems: 'center'
-  },
-  pairHint: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 16
-  },
-  urlChip: {
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: COLORS.inset,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    maxWidth: '100%'
-  },
-  urlChipText: {
-    color: COLORS.accentInk,
-    fontSize: 11,
-    fontFamily: 'monospace',
-    writingDirection: 'ltr'
-  },
-  pairSettingsBtn: {
-    marginTop: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.cta
-  },
-  pairSettingsText: {
-    color: COLORS.ctaInk,
-    fontSize: 12,
-    fontWeight: '700'
-  },
-  bottomNavWrap: {
-    marginHorizontal: 16,
-    marginBottom: 4,
-    padding: 5,
-    borderRadius: 999,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: 'row',
-    gap: 6
-  },
-  navPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 999
-  },
-  navPillActive: {
-    backgroundColor: COLORS.cta
-  },
-  navText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  navTextActive: {
-    color: COLORS.ctaInk,
-    fontWeight: '700'
-  }
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      paddingTop: TOP_INSET,
+      paddingBottom: BOTTOM_INSET
+    },
+    main: {
+      flex: 1,
+      paddingHorizontal: 16
+    },
+    listContent: {
+      paddingTop: 6,
+      paddingBottom: 16
+    },
+    listHeader: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+      marginBottom: 12
+    },
+    emptyState: {
+      alignItems: 'center',
+      paddingVertical: 14,
+      paddingHorizontal: 18
+    },
+    emptyTitle: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+      textAlign: 'center'
+    },
+    emptyDesc: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      textAlign: 'center',
+      lineHeight: 19,
+      marginTop: 6
+    },
+    serverHintBtn: {
+      marginTop: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      borderRadius: 8,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    rowReverse: {
+      flexDirection: 'row-reverse'
+    },
+    serverHintText: {
+      color: colors.accentInk,
+      fontSize: 12,
+      fontWeight: '700'
+    },
+    statsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginBottom: 14
+    },
+    statCard: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 12
+    },
+    statLabel: {
+      color: colors.textSecondary,
+      fontSize: 11
+    },
+    statVal: {
+      color: colors.textPrimary,
+      fontSize: 18,
+      fontWeight: '700',
+      fontFamily: 'monospace',
+      fontVariant: ['tabular-nums'],
+      marginTop: 4,
+      writingDirection: 'ltr'
+    },
+    emptyCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 28,
+      alignItems: 'center'
+    },
+    emptyCardTitle: {
+      color: colors.textPrimary,
+      fontSize: 14,
+      fontWeight: '600',
+      marginTop: 10
+    },
+    emptyCardHint: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      textAlign: 'center',
+      marginTop: 4
+    },
+    historyRow: {
+      backgroundColor: colors.card,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 10,
+      gap: 10
+    },
+    historyTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10
+    },
+    historyLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      flex: 1
+    },
+    historyIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    historyMeta: {
+      flex: 1
+    },
+    historyFile: {
+      color: colors.textPrimary,
+      fontSize: 13,
+      fontWeight: '600',
+      writingDirection: 'ltr',
+      textAlign: 'left'
+    },
+    historyPeer: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      marginTop: 2
+    },
+    historyBytes: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      fontFamily: 'monospace',
+      fontVariant: ['tabular-nums'],
+      writingDirection: 'ltr'
+    },
+    historyBottom: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between'
+    },
+    statusInline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5
+    },
+    historyStatus: {
+      color: colors.textSecondary,
+      fontSize: 11
+    },
+    inlineShareBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 6,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    inlineShareText: {
+      color: colors.textPrimary,
+      fontSize: 11,
+      fontWeight: '700'
+    },
+    pairScroll: {
+      paddingTop: 12,
+      paddingBottom: 20
+    },
+    pairCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 24,
+      alignItems: 'center'
+    },
+    pairHint: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      textAlign: 'center',
+      marginTop: 16
+    },
+    urlChip: {
+      marginTop: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 8,
+      backgroundColor: colors.inset,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      maxWidth: '100%'
+    },
+    urlChipText: {
+      color: colors.accentInk,
+      fontSize: 11,
+      fontFamily: 'monospace',
+      writingDirection: 'ltr'
+    },
+    pairSettingsBtn: {
+      marginTop: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      paddingHorizontal: 18,
+      paddingVertical: 11,
+      borderRadius: 8,
+      backgroundColor: colors.accent,
+      borderWidth: 1.5,
+      borderColor: colors.border
+    },
+    pairSettingsText: {
+      color: '#ffffff',
+      fontSize: 12,
+      fontWeight: '800'
+    },
+    bottomNavWrap: {
+      marginHorizontal: 16,
+      marginBottom: 4,
+      padding: 5,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      gap: 6
+    },
+    navPill: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 9,
+      borderRadius: 8
+    },
+    navPillActive: {
+      backgroundColor: colors.cta
+    },
+    navText: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: '600'
+    },
+    navTextActive: {
+      color: colors.ctaInk,
+      fontWeight: '800'
+    }
+  });

@@ -70,6 +70,10 @@ export const App: React.FC = () => {
     } catch {
       // Ignore storage access failures
     }
+    const bridge = (
+      window as Window & { beamdropDesktop?: { setTheme?: (mode: 'light' | 'dark') => void } }
+    ).beamdropDesktop;
+    bridge?.setTheme?.(theme);
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));

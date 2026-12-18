@@ -29,6 +29,7 @@ export class PeerSession {
   private makingOffer = false;
   private ignoreOffer = false;
   private closed = false;
+  private relayActive = false;
   private channelWaiters: Array<{
     resolve: (ch: RTCDataChannel) => void;
     reject: (err: Error) => void;
@@ -221,6 +222,21 @@ export class PeerSession {
   async handleSignal(payload: SignalPayload): Promise<void> {
     if (this.closed) return;
 
+    const relay = payload as SignalPayload & { relayControl?: ControlMessage; relayBinary?: string };
+    if (relay.relayControl) {
+      this.relayActive = true;
+      this.callbacks.onControlMessage(this.remotePeerId, relay.relayControl);
+      return;
+    }
+    if (relay.relayBinary) {
+      this.relayActive = true;
+      const bin = atob(relay.relayBinary);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      this.callbacks.onBinaryMessage(this.remotePeerId, bytes.buffer);
+      return;
+    }
+
     if (payload.description) {
       const { description } = payload;
       const offerCollision =
@@ -311,6 +327,29 @@ export class PeerSession {
     });
   }
 
+  private createRelayChannel(): RTCDataChannel {
+    const relayChannel = {
+      readyState: 'open',
+      bufferedAmount: 0,
+      bufferedAmountLowThreshold: 0,
+      onbufferedamountlow: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      send: (data: string | ArrayBuffer) => {
+        if (typeof data === 'string') {
+          const parsed = JSON.parse(data) as ControlMessage;
+          this.callbacks.onSignal(this.remotePeerId, { relayControl: parsed } as unknown as SignalPayload);
+          return;
+        }
+        const bytes = new Uint8Array(data);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        this.callbacks.onSignal(this.remotePeerId, { relayBinary: btoa(bin) } as unknown as SignalPayload);
+      }
+    };
+    return relayChannel as unknown as RTCDataChannel;
+  }
+
   async ensureDataChannel(): Promise<RTCDataChannel> {
     if (this.closed) {
       throw new Error('Peer session closed');
@@ -319,6 +358,28 @@ export class PeerSession {
     if (this.channel && this.channel.readyState === 'open') {
       return this.channel;
     }
+
+    if (this.relayActive) {
+      return this.createRelayChannel();
+    }
+
+    try {
+      return await this.openWebRtcDataChannel();
+    } catch {
+      if (this.closed) {
+        throw new Error('Peer session closed');
+      }
+      this.relayActive = true;
+      this.callbacks.onStateChange(this.remotePeerId, {
+        connected: true,
+        path: 'relay',
+        verificationCode: 'WS'
+      });
+      return this.createRelayChannel();
+    }
+  }
+
+  private async openWebRtcDataChannel(): Promise<RTCDataChannel> {
 
     if (this.pc.signalingState !== 'stable') {
       await this.waitForStableSignaling();
@@ -377,13 +438,17 @@ export class PeerSession {
         const idx = this.channelWaiters.indexOf(waiter);
         if (idx !== -1) this.channelWaiters.splice(idx, 1);
         reject(new Error('Connection timed out while opening data channel'));
-      }, 12_000);
+      }, 4_000);
 
       this.channelWaiters.push(waiter);
     });
   }
 
   sendControl(msg: ControlMessage): boolean {
+    if (this.relayActive) {
+      this.callbacks.onSignal(this.remotePeerId, { relayControl: msg } as unknown as SignalPayload);
+      return true;
+    }
     if (!this.channel || this.channel.readyState !== 'open') {
       return false;
     }

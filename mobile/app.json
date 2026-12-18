@@ -2,15 +2,12 @@
   "expo": {
     "name": "BeamDrop",
     "slug": "beamdrop",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "orientation": "portrait",
     "icon": "../assets/logo.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#ece5d5",
     "scheme": "beamdrop",
-    "plugins": [
-      "react-native-webrtc"
-    ],
     "splash": {
       "image": "../assets/logo.png",
       "resizeMode": "contain",

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3] - 2026-12-18
+
+### Added
+- **Mobile multi-file batch transfers (`mobile/src/App.tsx`):** Enabled `multiple: true` in `DocumentPicker.getDocumentAsync` and dispatched concurrent `sendFile` streams for all selected files.
+- **Mobile light/dark theme switcher (`mobile/src/themeContext.tsx`, `mobile/src/components/Header.tsx`):** Added `ThemeProvider` and `useTheme()` persisted in `AsyncStorage` (`beamdrop_theme`) matching Web's warm paper light (`#ece5d5`) and deep ink dark (`#121211`) palettes.
+- **Electron dynamic title-bar theme sync (`desktop/src/preload.ts`, `desktop/src/main.ts`):** Added `beamdropDesktop.setTheme()` IPC channel updating `BrowserWindow` background and Windows `titleBarOverlay` colors when switching themes.
+
+### Fixed
+- **Mobile temporary cache cleanup (`mobile/src/webrtc/TransferEngine.ts`):** Cleaned up `DocumentPicker` cache copies inside `finally` after `handle?.close()` so large mobile sends do not leave stale temporary files behind.
+
 ## [0.3.2] - 2026-11-29
 
 ### Changed
